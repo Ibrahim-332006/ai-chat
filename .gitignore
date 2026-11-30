@@ -159,3 +159,4 @@ vite.config.ts.timestamp-*
 
 # no application code should be committed to the data folder, it is used for storing data for the application
 data/
+scratch.js
