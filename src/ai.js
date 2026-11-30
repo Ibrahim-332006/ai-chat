@@ -1,6 +1,6 @@
 const Anthropic = require('@anthropic-ai/sdk');
 
-const MODEL = process.env.AI_MODEL || 'claude-sonnet-5-5';
+const MODEL = process.env.AI_MODEL || 'claude-sonnet-4-5';
 const SYSTEM = 'You are a helpful assistant. Reply in the same language the user writes in.';
 
 // من غير مفتاح بنرجع للـ AI الوهمي، فالمشروع يفضل شغال

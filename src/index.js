@@ -20,17 +20,17 @@ async function main() {
             continue;
         }
 
-    messages.push({ role: 'user', content: text });
-try {
-        const reply = await askAI(messages);
-        messages.push({ role: 'assistant', content: reply });
+        messages.push({ role: 'user', content: text });
+        try {
+            const reply = await askAI(messages);
+            messages.push({ role: 'assistant', content: reply });
 
-        console.log(`ai> ${reply}`);
-        await saveHistory(messages);
-} catch (err) {
-        messages.pop(); // نشيل رسالة المستخدم اللي فشلت عشان التاريخ يفضل سليم
-        console.error(`ai> [error] ${err.apiMessage || err.message}`);
-}    
+            console.log(`ai> ${reply}`);
+            await saveHistory(messages);
+        } catch (err) {
+            messages.pop(); // نشيل رسالة المستخدم اللي فشلت عشان التاريخ يفضل سليم
+            console.error(`ai> [error] ${err.message}`);
+        }
     }
 
     rl.close();
