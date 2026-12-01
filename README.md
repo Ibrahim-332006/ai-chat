@@ -24,42 +24,57 @@ cd ai-chat
 npm install
 cp .env.example .env
 # Then edit .env and add your ANTHROPIC_API_KEY (optional)
-Run
-Command	What it does
-npm run chat	Terminal CLI chat
-npm start	HTTP server on http://localhost:3000
-npm run dev	HTTP server with auto-reload (watch mode)
-npm test	Run tests with node:test
-npm run lint	Run ESLint
-npm run format	Format with Prettier
-API Endpoints
-GET /api/health
-bash
+```
+
+## Run
+
+| Command | What it does |
+|---------|--------------|
+| `npm run chat` | Terminal CLI chat |
+| `npm start` | HTTP server on http://localhost:3000 |
+| `npm run dev` | HTTP server with auto-reload (watch mode) |
+| `npm test` | Run tests with node:test |
+| `npm run lint` | Run ESLint |
+| `npm run format` | Format with Prettier |
+
+## API Endpoints
+
+### `GET /api/health`
+
+```bash
 curl http://localhost:3000/api/health
 # → {"status":"ok"}
-POST /api/chat
-bash
+```
+
+### `POST /api/chat`
+
+```bash
 curl -X POST http://localhost:3000/api/chat \
   -H "Content-Type: application/json" \
   -d '{"message":"hello"}'
 # → {"reply": "Hi! How can I help you?"}
-POST /api/chat/stream
-Server-Sent Events (SSE). Sends text, done, and error events.
+```
 
-bash
+### `POST /api/chat/stream`
+
+Server-Sent Events (SSE). Sends `text`, `done`, and `error` events.
+
+```bash
 curl -N -X POST http://localhost:3000/api/chat/stream \
   -H "Content-Type: application/json" \
   -d '{"message":"hello"}'
-Validation (both endpoints):
+```
 
-message is required
+**Validation (both endpoints):**
 
-Max length: 2000 characters
+- `message` is required
+- Max length: 2000 characters
 
-Rate limit: 30 requests/min per IP (configurable via RATE_LIMIT_PER_MIN).
+**Rate limit:** 30 requests/min per IP (configurable via `RATE_LIMIT_PER_MIN`).
 
-Project Structure
-text
+## Project Structure
+
+```
 src/
 ├── index.js              # CLI entry point
 ├── server.js             # HTTP server entry point (+ graceful shutdown)
@@ -74,38 +89,40 @@ src/
     └── errors.js         # Centralized error handling
 data/                     # Runtime data (gitignored)
 test/                     # node:test test files
-Environment Variables
-Variable	Required	Default	Description
-ANTHROPIC_API_KEY	No	—	If empty, uses mock AI
-AI_MODEL	No	claude-sonnet-4-5	Anthropic model name
-PORT	No	3000	HTTP server port
-CORS_ORIGINS	No	—	Comma-separated allowed origins (empty = all)
-RATE_LIMIT_PER_MIN	No	30	Max requests per minute per IP
-Roadmap
-☑ Phase 0: Setup & Git
-☑ Phase 1: Node basics (CLI chat)
-☑ Phase 2: Express API
-☑ Phase 3: Streaming (SSE)
-□ Phase 4: Database
-□ Phase 5: Auth (bcrypt, JWT) — partial: security middleware done
-□ Phase 6: Quality (tests, lint, logging)
-□ Phase 7: DevOps (CI, Docker, deploy)
-□ Phase 8: Advanced features
-Security
-.env is gitignored and never committed
-
-API key read only from environment variables
-
-Input validated with zod
-
-helmet for security headers, CORS allow-list, IP rate limiting
-
-Centralized error handler prevents leaking internals
-
-SSE errors are sanitized server-side; details only logged
-
-Graceful shutdown on SIGINT/SIGTERM
-
-License
-ISC
 ```
+
+## Environment Variables
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `ANTHROPIC_API_KEY` | No | — | If empty, uses mock AI |
+| `AI_MODEL` | No | `claude-sonnet-4-5` | Anthropic model name |
+| `PORT` | No | `3000` | HTTP server port |
+| `CORS_ORIGINS` | No | — | Comma-separated allowed origins (empty = all) |
+| `RATE_LIMIT_PER_MIN` | No | `30` | Max requests per minute per IP |
+
+## Roadmap
+
+- [x] **Phase 0**: Setup & Git
+- [x] **Phase 1**: Node basics (CLI chat)
+- [x] **Phase 2**: Express API
+- [x] **Phase 3**: Streaming (SSE)
+- [ ] **Phase 4**: Database
+- [ ] **Phase 5**: Auth (bcrypt, JWT) — partial: security middleware done
+- [ ] **Phase 6**: Quality (tests, lint, logging)
+- [ ] **Phase 7**: DevOps (CI, Docker, deploy)
+- [ ] **Phase 8**: Advanced features
+
+## Security
+
+- `.env` is gitignored and never committed
+- API key read only from environment variables
+- Input validated with zod
+- helmet for security headers, CORS allow-list, IP rate limiting
+- Centralized error handler prevents leaking internals
+- SSE errors are sanitized server-side; details only logged
+- Graceful shutdown on SIGINT/SIGTERM
+
+## License
+
+ISC
