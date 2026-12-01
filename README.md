@@ -4,14 +4,16 @@ An AI chat application built step-by-step to learn Node.js, Express, and modern 
 
 ## Tech Stack
 
-- **Node.js** >= 22 (uses `--env-file` and `--watch`)
+- **Node.js** >= 22.9 (uses `--env-file-if-exists` and `--watch`)
 - **Express** 5
 - **@anthropic-ai/sdk** for AI
+- **helmet / cors / express-rate-limit** for security
+- **zod** for input validation
 - **CommonJS** modules (`require` / `module.exports`)
 
 ## Requirements
 
-- Node.js >= 22.0.0
+- Node.js >= 22.9.0
 - An Anthropic API key (optional — falls back to mock AI)
 
 ## Setup
@@ -22,59 +24,48 @@ cd ai-chat
 npm install
 cp .env.example .env
 # Then edit .env and add your ANTHROPIC_API_KEY (optional)
-```
-
-## Run
-
-| Command | What it does |
-|---------|--------------|
-| `npm run chat` | Terminal CLI chat |
-| `npm start` | HTTP server on http://localhost:3000 |
-| `npm run dev` | HTTP server with auto-reload (watch mode) |
-
-## API Endpoints
-
-### `GET /api/health`
-
-Health check.
-
-```bash
+Run
+Command	What it does
+npm run chat	Terminal CLI chat
+npm start	HTTP server on http://localhost:3000
+npm run dev	HTTP server with auto-reload (watch mode)
+npm test	Run tests with node:test
+npm run lint	Run ESLint
+npm run format	Format with Prettier
+API Endpoints
+GET /api/health
+bash
 curl http://localhost:3000/api/health
 # → {"status":"ok"}
-```
-
-### `POST /api/chat`
-
-Send a message, get an AI reply.
-
-**Request:**
-
-```bash
+POST /api/chat
+bash
 curl -X POST http://localhost:3000/api/chat \
   -H "Content-Type: application/json" \
   -d '{"message":"hello"}'
-```
+# → {"reply": "Hi! How can I help you?"}
+POST /api/chat/stream
+Server-Sent Events (SSE). Sends text, done, and error events.
 
-**Response:**
+bash
+curl -N -X POST http://localhost:3000/api/chat/stream \
+  -H "Content-Type: application/json" \
+  -d '{"message":"hello"}'
+Validation (both endpoints):
 
-```json
-{ "reply": "Hi! How can I help you?" }
-```
+message is required
 
-**Validation:**
+Max length: 2000 characters
 
-- `message` is required
-- Max length: 2000 characters
+Rate limit: 30 requests/min per IP (configurable via RATE_LIMIT_PER_MIN).
 
-## Project Structure
-
-```
+Project Structure
+text
 src/
 ├── index.js              # CLI entry point
-├── server.js             # HTTP server entry point
-├── app.js                # Express app (middleware + routes)
-├── ai.js                 # AI provider abstraction (with mock fallback)
-├── storage.js            # Conversation persistence (JSON file)
+├── server.js             # HTTP server entry point (+ graceful shutdown)
+├── app.js                # Express app (security, logging, routes)
+├── ai.js                 # AI provider (Anthropic + mock fallback)
+├── storage.js            # CLI conversation persistence (JSON)
 ├── routes/
 │   └── chat.routes.js
 ├── controllers/
@@ -82,37 +73,39 @@ src/
 └── middleware/
     └── errors.js         # Centralized error handling
 data/                     # Runtime data (gitignored)
-```
+test/                     # node:test test files
+Environment Variables
+Variable	Required	Default	Description
+ANTHROPIC_API_KEY	No	—	If empty, uses mock AI
+AI_MODEL	No	claude-sonnet-4-5	Anthropic model name
+PORT	No	3000	HTTP server port
+CORS_ORIGINS	No	—	Comma-separated allowed origins (empty = all)
+RATE_LIMIT_PER_MIN	No	30	Max requests per minute per IP
+Roadmap
+☑ Phase 0: Setup & Git
+☑ Phase 1: Node basics (CLI chat)
+☑ Phase 2: Express API
+☑ Phase 3: Streaming (SSE)
+□ Phase 4: Database
+□ Phase 5: Auth (bcrypt, JWT) — partial: security middleware done
+□ Phase 6: Quality (tests, lint, logging)
+□ Phase 7: DevOps (CI, Docker, deploy)
+□ Phase 8: Advanced features
+Security
+.env is gitignored and never committed
 
-## Environment Variables
+API key read only from environment variables
 
-See `.env.example`. Key variables:
+Input validated with zod
 
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `ANTHROPIC_API_KEY` | No | — | If empty, uses mock AI |
-| `AI_MODEL` | No | `claude-sonnet-4-5` | Anthropic model name |
-| `PORT` | No | `3000` | HTTP server port |
+helmet for security headers, CORS allow-list, IP rate limiting
 
-## Roadmap
+Centralized error handler prevents leaking internals
 
-- [x] **Phase 0**: Setup & Git
-- [x] **Phase 1**: Node basics (CLI chat)
-- [x] **Phase 2**: Express API
-- [ ] **Phase 3**: Streaming (SSE)
-- [ ] **Phase 4**: Database
-- [ ] **Phase 5**: Auth & security
-- [ ] **Phase 6**: Quality (validation, logging, tests, lint)
-- [ ] **Phase 7**: DevOps (CI, Docker, deploy)
-- [ ] **Phase 8**: Advanced features
+SSE errors are sanitized server-side; details only logged
 
-## Security
+Graceful shutdown on SIGINT/SIGTERM
 
-- `.env` is gitignored and **never** committed
-- API key is only read from environment variables
-- Input is validated on the controller level
-- Centralized error handler prevents leaking internals
-
-## License
-
+License
 ISC
+```
