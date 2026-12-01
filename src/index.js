@@ -29,7 +29,7 @@ async function main() {
             await saveHistory(messages);
         } catch (err) {
             messages.pop(); // نشيل رسالة المستخدم اللي فشلت عشان التاريخ يفضل سليم
-            console.error(`ai> [error] ${err.message}`);
+            console.error(`ai> [error] ${err.apiMessage || err.message}`);
         }
     }
 
