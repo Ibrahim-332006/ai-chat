@@ -1,6 +1,7 @@
 const Anthropic = require('@anthropic-ai/sdk');
 
-const MODEL = process.env.AI_MODEL || 'claude-sonnet-5-5';
+const DEFAULT_MODEL = 'claude-sonnet-4-5';
+const MODEL = process.env.AI_MODEL || DEFAULT_MODEL;
 const SYSTEM = 'You are a helpful assistant. Reply in the same language the user writes in.';
 
 const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;

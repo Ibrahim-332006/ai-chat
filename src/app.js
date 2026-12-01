@@ -1,14 +1,24 @@
 const express = require('express');
+const helmet = require('helmet');
+const cors = require('cors');
+const rateLimit = require('express-rate-limit');
 const chatRoutes = require('./routes/chat.routes');
 const { notFound, errorHandler } = require('./middleware/errors');
 
 const app = express();
 app.disable('x-powered-by');
 
+// Security headers
+app.use(helmet());
 
-app.use(express.json());
+// CORS — set CORS_ORIGINS env var in production (comma-separated)
+const allowedOrigins = (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+app.use(cors({ origin: allowedOrigins.length ? allowedOrigins : true }));
 
-// middleware بسيط للـ logging
+// Logging first (so we catch JSON parse failures too)
 app.use((req, res, next) => {
     const start = Date.now();
     res.on('finish', () => {
@@ -17,8 +27,20 @@ app.use((req, res, next) => {
     next();
 });
 
+// Body parser with explicit size limit
+app.use(express.json({ limit: '10kb' }));
+
+// Rate limiting — AI calls cost money
+const aiLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: Number(process.env.RATE_LIMIT_PER_MIN) || 30,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { error: 'Too many requests, please slow down.' },
+});
+
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
-app.use('/api/chat', chatRoutes);
+app.use('/api/chat', aiLimiter, chatRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

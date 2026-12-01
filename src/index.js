@@ -28,8 +28,8 @@ async function main() {
             console.log(`ai> ${reply}`);
             await saveHistory(messages);
         } catch (err) {
-            messages.pop(); // نشيل رسالة المستخدم اللي فشلت عشان التاريخ يفضل سليم
-            console.error(`ai> [error] ${err.apiMessage || err.message}`);
+            messages.pop();
+            console.error(`ai> [error] ${err.message}`);
         }
     }
 
