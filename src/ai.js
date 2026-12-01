@@ -1,17 +1,27 @@
 const Anthropic = require('@anthropic-ai/sdk');
 
-const MODEL = process.env.AI_MODEL || 'claude-sonnet-4-5';
+const MODEL = process.env.AI_MODEL || 'claude-sonnet-5-5';
 const SYSTEM = 'You are a helpful assistant. Reply in the same language the user writes in.';
 
-// من غير مفتاح بنرجع للـ AI الوهمي، فالمشروع يفضل شغال
 const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+function mockText(messages) {
+    const last = messages[messages.length - 1];
+    return `You said: "${last.content}". This is a simulated answer (no API key set).`;
+}
+
 async function mockAI(messages) {
     await sleep(800);
-    const last = messages[messages.length - 1];
-    return `You said: "${last.content}"`;
+    return mockText(messages);
+}
+
+async function* mockStream(messages) {
+    for (const word of mockText(messages).split(/(?<= )/)) {
+        await sleep(100);
+        yield word;
+    }
 }
 
 // messages: [{ role: 'user' | 'assistant', content: string }]
@@ -31,4 +41,23 @@ async function askAI(messages) {
         .join('');
 }
 
-module.exports = { askAI };
+// Yields text pieces as they arrive
+async function* streamAI(messages, signal) {
+    if (!client) {
+        yield* mockStream(messages);
+        return;
+    }
+
+    const stream = await client.messages.create(
+        { model: MODEL, max_tokens: 1024, system: SYSTEM, messages, stream: true },
+        { signal }
+    );
+
+    for await (const event of stream) {
+        if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+            yield event.delta.text;
+        }
+    }
+}
+
+module.exports = { askAI, streamAI };
