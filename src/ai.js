@@ -1,11 +1,10 @@
 const Anthropic = require('@anthropic-ai/sdk');
+const config = require('./config');
 
-const DEFAULT_MODEL = 'claude-sonnet-4-5';
-const MODEL = process.env.AI_MODEL || DEFAULT_MODEL;
+const MODEL = config.ai.model;
 const SYSTEM = 'You are a helpful assistant. Reply in the same language the user writes in.';
 
-const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
-
+const client = config.ai.apiKey ? new Anthropic({ apiKey: config.ai.apiKey }) : null;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function mockText(messages) {

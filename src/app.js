@@ -1,6 +1,7 @@
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
+const config = require('./config');
 const rateLimit = require('express-rate-limit');
 const chatRoutes = require('./routes/chat.routes');
 const { notFound, errorHandler } = require('./middleware/errors');
@@ -12,12 +13,8 @@ app.disable('x-powered-by');
 app.use(helmet());
 
 // CORS — set CORS_ORIGINS env var in production (comma-separated)
-const allowedOrigins = (process.env.CORS_ORIGINS || '')
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
-app.use(cors({ origin: allowedOrigins.length ? allowedOrigins : true }));
 
+app.use(cors({ origin: config.corsOrigins.length ? config.corsOrigins : true }));
 // Logging first (so we catch JSON parse failures too)
 app.use((req, res, next) => {
     const start = Date.now();
@@ -33,8 +30,7 @@ app.use(express.json({ limit: '10kb' }));
 // Rate limiting — AI calls cost money
 const aiLimiter = rateLimit({
     windowMs: 60 * 1000,
-    limit: Number(process.env.RATE_LIMIT_PER_MIN) || 30,
-    standardHeaders: 'draft-7',
+    limit: config.rateLimitPerMin,    standardHeaders: 'draft-7',
     legacyHeaders: false,
     message: { error: 'Too many requests, please slow down.' },
 });

@@ -21,15 +21,15 @@ async function main() {
         }
 
         messages.push({ role: 'user', content: text });
+
         try {
             const reply = await askAI(messages);
             messages.push({ role: 'assistant', content: reply });
-
             console.log(`ai> ${reply}`);
             await saveHistory(messages);
         } catch (err) {
             messages.pop();
-            console.error(`ai> [error] ${err.message}`);
+            console.error(`ai> [error] ${err.apiMessage || err.message}`);
         }
     }
 
