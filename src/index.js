@@ -29,8 +29,7 @@ async function main() {
             await saveHistory(messages);
         } catch (err) {
             messages.pop();
-            console.error(`ai> [error] ${err.message}`);
-        }
+console.error(`ai> [error] ${err.apiMessage || err.message}`);        }
     }
 
     rl.close();
