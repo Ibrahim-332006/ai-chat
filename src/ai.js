@@ -10,7 +10,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function mockText(messages) {
     const last = messages[messages.length - 1];
-    return `You said: "${last.content}". This is a simulated answer (no API key set).`;
+    return `You said: "${last.content}". This is a simulated answer (no API key set). Context: ${messages.length} message(s).`;
 }
 
 async function mockAI(messages) {
