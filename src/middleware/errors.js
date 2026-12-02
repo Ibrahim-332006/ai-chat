@@ -11,8 +11,7 @@ function notFound(req, res, next) {
     next(new HttpError(404, `Route not found: ${req.method} ${req.originalUrl}`));
 }
 
-// لازم 4 parameters عشان Express يعرف إنه error handler
-function errorHandler(err, req, res, next) {
+function errorHandler(err, req, res, _next) {
     // express.json() بيحط type = 'entity.parse.failed' لما الـ JSON بايظ
     if (err.type === 'entity.parse.failed') {
         return res.status(400).json({ error: 'Invalid JSON body' });

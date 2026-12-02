@@ -28,14 +28,14 @@ cp .env.example .env
 
 ## Run
 
-| Command | What it does |
-|---------|--------------|
-| `npm run chat` | Terminal CLI chat |
-| `npm start` | HTTP server on http://localhost:3000 |
-| `npm run dev` | HTTP server with auto-reload (watch mode) |
-| `npm test` | Run tests with node:test |
-| `npm run lint` | Run ESLint |
-| `npm run format` | Format with Prettier |
+| Command          | What it does                              |
+| ---------------- | ----------------------------------------- |
+| `npm run chat`   | Terminal CLI chat                         |
+| `npm start`      | HTTP server on http://localhost:3000      |
+| `npm run dev`    | HTTP server with auto-reload (watch mode) |
+| `npm test`       | Run tests with node:test                  |
+| `npm run lint`   | Run ESLint                                |
+| `npm run format` | Format with Prettier                      |
 
 ## API Endpoints
 
@@ -93,13 +93,13 @@ test/                     # node:test test files
 
 ## Environment Variables
 
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `ANTHROPIC_API_KEY` | No | — | If empty, uses mock AI |
-| `AI_MODEL` | No | `claude-sonnet-4-5` | Anthropic model name |
-| `PORT` | No | `3000` | HTTP server port |
-| `CORS_ORIGINS` | No | — | Comma-separated allowed origins (empty = all) |
-| `RATE_LIMIT_PER_MIN` | No | `30` | Max requests per minute per IP |
+| Variable             | Required | Default             | Description                                   |
+| -------------------- | -------- | ------------------- | --------------------------------------------- |
+| `ANTHROPIC_API_KEY`  | No       | —                   | If empty, uses mock AI                        |
+| `AI_MODEL`           | No       | `claude-sonnet-4-5` | Anthropic model name                          |
+| `PORT`               | No       | `3000`              | HTTP server port                              |
+| `CORS_ORIGINS`       | No       | —                   | Comma-separated allowed origins (empty = all) |
+| `RATE_LIMIT_PER_MIN` | No       | `30`                | Max requests per minute per IP                |
 
 ## Roadmap
 
