@@ -4,7 +4,7 @@ const cors = require('cors');
 const rateLimit = require('express-rate-limit');
 const chatRoutes = require('./routes/chat.routes');
 const { notFound, errorHandler } = require('./middleware/errors');
-
+const conversationsRoutes = require('./routes/conversations.routes');
 const app = express();
 app.disable('x-powered-by');
 
@@ -41,6 +41,7 @@ const aiLimiter = rateLimit({
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api/chat', aiLimiter, chatRoutes);
+app.use('/api/conversations', aiLimiter, conversationsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
