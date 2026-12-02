@@ -33,6 +33,7 @@ const aiLimiter = rateLimit({
     limit: config.rateLimitPerMin,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
+    skip: (req) => req.method !== 'POST',
     message: { error: 'Too many requests, please slow down.' },
 });
 
