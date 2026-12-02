@@ -1,6 +1,7 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert');
 const request = require('supertest');
+process.env.DB_PATH = ':memory:';
 const app = require('../src/app');
 
 describe('GET /api/health', () => {

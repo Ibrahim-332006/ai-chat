@@ -9,6 +9,7 @@ const schema = z.object({
     AI_MODEL: z.string().trim().min(1).default(DEFAULT_MODEL),
     CORS_ORIGINS: z.string().default(''),
     RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(30),
+    DB_PATH: z.string().trim().default('data/ai-chat.db'),
 });
 
 // A line like `PORT=` in .env gives an empty string: treat it as "not set"
@@ -39,4 +40,5 @@ module.exports = Object.freeze({
     ai: Object.freeze({ apiKey: env.ANTHROPIC_API_KEY, model: env.AI_MODEL }),
     corsOrigins,
     rateLimitPerMin: env.RATE_LIMIT_PER_MIN,
+    db: Object.freeze({ path: env.DB_PATH }),
 });
