@@ -30,7 +30,8 @@ app.use(express.json({ limit: '10kb' }));
 // Rate limiting — AI calls cost money
 const aiLimiter = rateLimit({
     windowMs: 60 * 1000,
-    limit: config.rateLimitPerMin,    standardHeaders: 'draft-7',
+    limit: config.rateLimitPerMin,
+    standardHeaders: 'draft-7',
     legacyHeaders: false,
     message: { error: 'Too many requests, please slow down.' },
 });
