@@ -1,15 +1,9 @@
 const { askAI, streamAI } = require('../ai');
 const { HttpError } = require('../middleware/errors');
 const store = require('../store/conversations');
+const { parseMessage, openSse } = require('./shared');
 
 const MAX_HISTORY = 20; // last N messages sent to the model
-
-function readMessage(req) {
-    const message = String(req.body?.message ?? '').trim();
-    if (!message) throw new HttpError(400, 'message is required');
-    if (message.length > 2000) throw new HttpError(400, 'message is too long (max 2000)');
-    return message;
-}
 
 function findOr404(id) {
     const conversation = store.get(id);
@@ -47,7 +41,7 @@ function deleteConversation(req, res) {
 
 async function postMessage(req, res) {
     const conversation = findOr404(req.params.id);
-    const message = readMessage(req);
+    const message = parseMessage(req.body);
 
     const reply = await askAI(buildContext(conversation, message));
     store.addExchange(conversation.id, message, reply);
@@ -57,35 +51,23 @@ async function postMessage(req, res) {
 
 async function postMessageStream(req, res) {
     const conversation = findOr404(req.params.id);
-    const message = readMessage(req);
+    const message = parseMessage(req.body);
     const context = buildContext(conversation, message);
-
-    res.status(200);
-    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
-    res.setHeader('Connection', 'keep-alive');
-    res.flushHeaders();
-
-    const controller = new AbortController();
-    res.on('close', () => controller.abort());
-
-    const send = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    const sse = openSse(res);
 
     try {
         let full = '';
-        for await (const text of streamAI(context, controller.signal)) {
+        for await (const text of streamAI(context, sse.signal)) {
             full += text;
-            send('text', { text });
+            sse.send('text', { text });
         }
         // Save only if the reply completed (nothing is saved on error or disconnect)
         store.addExchange(conversation.id, message, full);
-        send('done', {});
+        sse.send('done', {});
     } catch (err) {
-        if (!controller.signal.aborted) {
-            send('error', { message: err.apiMessage || err.message });
-        }
+        sse.sendError(err);
     } finally {
-        res.end();
+        sse.close();
     }
 }
 
