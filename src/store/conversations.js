@@ -1,56 +1,86 @@
 const { randomUUID } = require('node:crypto');
+const db = require('../db');
 
-const conversations = new Map();
+const insertConversation = db.prepare(
+    'INSERT INTO conversations (id, title, created_at, updated_at) VALUES (?, ?, ?, ?)'
+);
+const selectConversation = db.prepare(
+    'SELECT id, title, created_at, updated_at FROM conversations WHERE id = ?'
+);
+const selectMessages = db.prepare(
+    'SELECT role, content, created_at FROM messages WHERE conversation_id = ? ORDER BY id'
+);
+const selectList = db.prepare(`
+    SELECT c.id, c.title, c.created_at, c.updated_at, COUNT(m.id) AS message_count
+    FROM conversations c
+    LEFT JOIN messages m ON m.conversation_id = c.id
+    GROUP BY c.id
+    ORDER BY c.updated_at DESC
+`);
+const deleteConversation = db.prepare('DELETE FROM conversations WHERE id = ?');
+const countMessages = db.prepare('SELECT COUNT(*) AS n FROM messages WHERE conversation_id = ?');
+const insertMessage = db.prepare(
+    'INSERT INTO messages (conversation_id, role, content, created_at) VALUES (?, ?, ?, ?)'
+);
+const touchConversation = db.prepare('UPDATE conversations SET updated_at = ? WHERE id = ?');
+const setTitle = db.prepare('UPDATE conversations SET title = ? WHERE id = ?');
 
 function create() {
     const now = new Date().toISOString();
-    const conversation = {
-        id: randomUUID(),
-        title: 'New conversation',
-        createdAt: now,
-        updatedAt: now,
-        messages: [],
-    };
-    conversations.set(conversation.id, conversation);
-    return conversation;
+    const id = randomUUID();
+    insertConversation.run(id, 'New conversation', now, now);
+    return { id, title: 'New conversation', createdAt: now, updatedAt: now, messages: [] };
 }
 
 function list() {
-    return [...conversations.values()]
-        .map(({ id, title, createdAt, updatedAt, messages }) => ({
-            id,
-            title,
-            createdAt,
-            updatedAt,
-            messageCount: messages.length,
-        }))
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return selectList.all().map((row) => ({
+        id: row.id,
+        title: row.title,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+        messageCount: Number(row.message_count),
+    }));
 }
 
 function get(id) {
-    return conversations.get(id) ?? null;
+    const row = selectConversation.get(id);
+    if (!row) return null;
+
+    return {
+        id: row.id,
+        title: row.title,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+        messages: selectMessages.all(id).map((m) => ({
+            role: m.role,
+            content: m.content,
+            createdAt: m.created_at,
+        })),
+    };
 }
 
 function remove(id) {
-    return conversations.delete(id);
+    return deleteConversation.run(id).changes > 0;
 }
 
-// Saves the user message and the assistant reply together,
+// Saves the user message and the assistant reply together (one transaction),
 // so history never ends up with a user message that has no answer.
 function addExchange(id, userText, assistantText) {
-    const conversation = conversations.get(id);
-    if (!conversation) return null;
+    if (!selectConversation.get(id)) return null;
 
     const now = new Date().toISOString();
-    if (conversation.messages.length === 0) {
-        conversation.title = userText.slice(0, 40);
+    db.exec('BEGIN');
+    try {
+        if (countMessages.get(id).n === 0) setTitle.run(userText.slice(0, 40), id);
+        insertMessage.run(id, 'user', userText, now);
+        insertMessage.run(id, 'assistant', assistantText, now);
+        touchConversation.run(now, id);
+        db.exec('COMMIT');
+    } catch (err) {
+        db.exec('ROLLBACK');
+        throw err;
     }
-    conversation.messages.push(
-        { role: 'user', content: userText, createdAt: now },
-        { role: 'assistant', content: assistantText, createdAt: now }
-    );
-    conversation.updatedAt = now;
-    return conversation;
+    return get(id);
 }
 
 module.exports = { create, list, get, remove, addExchange };
