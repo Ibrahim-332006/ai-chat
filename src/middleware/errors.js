@@ -1,4 +1,5 @@
-const Anthropic = require('@anthropic-ai/sdk');
+﻿const Anthropic = require('@anthropic-ai/sdk');
+const logger = require('../logger');
 
 class HttpError extends Error {
     constructor(status, message) {
@@ -19,12 +20,12 @@ function errorHandler(err, req, res, _next) {
 
     // أخطاء الـ AI provider: نسجلها عندنا ونرد للعميل برسالة عامة
     if (err instanceof Anthropic.APIError) {
-        console.error('AI provider error:', err.status, err.message);
+        logger.error('AI provider error', { status: err.status, message: err.message });
         return res.status(502).json({ error: 'AI service error' });
     }
 
     const status = err.status || 500;
-    if (status >= 500) console.error(err);
+    if (status >= 500) logger.error('Internal server error', { err });
     res.status(status).json({
         error: status >= 500 ? 'Internal server error' : err.message,
     });

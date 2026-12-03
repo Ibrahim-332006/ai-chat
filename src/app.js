@@ -6,6 +6,7 @@ const rateLimit = require('express-rate-limit');
 const chatRoutes = require('./routes/chat.routes');
 const { notFound, errorHandler } = require('./middleware/errors');
 const conversationsRoutes = require('./routes/conversations.routes');
+const logger = require('./logger');
 const app = express();
 app.disable('x-powered-by');
 
@@ -19,7 +20,12 @@ app.use(cors({ origin: config.corsOrigins.length ? config.corsOrigins : true }))
 app.use((req, res, next) => {
     const start = Date.now();
     res.on('finish', () => {
-        console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - start}ms`);
+        logger.info('request', {
+            method: req.method,
+            url: req.originalUrl,
+            status: res.statusCode,
+            durationMs: Date.now() - start,
+        });
     });
     next();
 });
