@@ -1,5 +1,6 @@
 const { z } = require('zod');
 const { HttpError } = require('../middleware/errors');
+const logger = require('../logger');
 
 const messageSchema = z.object({
     message: z
@@ -39,7 +40,7 @@ function openSse(res) {
 
     const sendError = (err) => {
         if (controller.signal.aborted) return;
-        console.error('Stream error:', err);
+        logger.error('stream error', { err });
         send('error', { message: 'AI service error' });
     };
 

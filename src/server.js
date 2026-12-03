@@ -1,32 +1,32 @@
 const app = require('./app');
-
 const config = require('./config');
+const logger = require('./logger');
 
 const PORT = config.port;
 
 const server = app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+    logger.info('server started', { port: PORT, url: `http://localhost:${PORT}` });
 });
 
 server.on('error', (err) => {
-    console.error('Server error:', err);
+    logger.error('server error', { err });
     process.exit(1);
 });
 
 function shutdown(signal) {
-    console.log(`\n${signal} received, shutting down gracefully...`);
+    logger.info('shutting down gracefully', { signal });
     server.close((err) => {
         if (err) {
-            console.error('Error during shutdown:', err);
+            logger.error('error during shutdown', { err });
             process.exit(1);
         }
-        console.log('Server closed.');
+        logger.info('server closed');
         process.exit(0);
     });
 
     // Force close after 10s
     setTimeout(() => {
-        console.error('Forcing shutdown after timeout.');
+        logger.error('forcing shutdown after timeout');
         process.exit(1);
     }, 10_000).unref();
 }
@@ -34,5 +34,5 @@ function shutdown(signal) {
 process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('unhandledRejection', (reason) => {
-    console.error('Unhandled rejection:', reason);
+    logger.error('unhandled rejection', { reason });
 });
