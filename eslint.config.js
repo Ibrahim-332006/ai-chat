@@ -22,5 +22,5 @@ module.exports = [
             'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
         },
     },
-    { ignores: ['node_modules/', 'data/'] },
+    { ignores: ['node_modules/', 'data/', 'web/'] },
 ];
