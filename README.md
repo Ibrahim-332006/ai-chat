@@ -1,4 +1,4 @@
-# ai-chat
+﻿# ai-chat
 
 An AI chat application built step-by-step to learn Node.js, Express, and modern backend practices.
 
@@ -96,7 +96,7 @@ test/                     # node:test test files
 | Variable             | Required | Default             | Description                                   |
 | -------------------- | -------- | ------------------- | --------------------------------------------- |
 | `ANTHROPIC_API_KEY`  | No       | —                   | If empty, uses mock AI                        |
-| `AI_MODEL`           | No       | `claude-sonnet-4-5` | Anthropic model name                          |
+| `AI_MODEL`           | No       | `claude-sonnet-5-5` | Anthropic model name                          |
 | `PORT`               | No       | `3000`              | HTTP server port                              |
 | `CORS_ORIGINS`       | No       | —                   | Comma-separated allowed origins (empty = all) |
 | `RATE_LIMIT_PER_MIN` | No       | `30`                | Max requests per minute per IP                |
