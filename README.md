@@ -37,6 +37,26 @@ cp .env.example .env
 | `npm run lint`   | Run ESLint                                |
 | `npm run format` | Format with Prettier                      |
 
+## Frontend
+
+The chat UI lives in `web/` (React + Vite). It has its own `package.json`.
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Then open http://localhost:5173. The dev server proxies `/api` to the backend on port 3000, so start the backend first with `npm start` (from the project root).
+
+| Command (inside `web/`) | What it does                  |
+| ----------------------- | ----------------------------- |
+| `npm run dev`           | Dev server on port 5173       |
+| `npm run build`         | Production build into `dist/` |
+| `npm run lint`          | Run ESLint on the frontend    |
+
+For the API contract (endpoints, errors, SSE events), see [docs/API.md](docs/API.md).
+
 ## API Endpoints
 
 ### `GET /api/health`
