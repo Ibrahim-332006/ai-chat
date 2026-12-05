@@ -185,3 +185,40 @@ describe('POST /api/conversations/:id/messages/stream', () => {
         assert.strictEqual(res.status, 400);
     });
 });
+
+describe('PATCH /api/conversations/:id', () => {
+    test('renames a conversation', async () => {
+        const conv = await createConversation();
+        const res = await request(app)
+            .patch(`/api/conversations/${conv.id}`)
+            .set(auth)
+            .send({ title: '  My chat  ' });
+        assert.strictEqual(res.status, 200);
+        assert.strictEqual(res.body.title, 'My chat');
+
+        const saved = await request(app).get(`/api/conversations/${conv.id}`).set(auth);
+        assert.strictEqual(saved.body.title, 'My chat');
+    });
+
+    test('returns 400 for an empty or too long title', async () => {
+        const conv = await createConversation();
+        const url = `/api/conversations/${conv.id}`;
+        const empty = await request(app).patch(url).set(auth).send({ title: '   ' });
+        assert.strictEqual(empty.status, 400);
+        const long = await request(app)
+            .patch(url)
+            .set(auth)
+            .send({ title: 'a'.repeat(101) });
+        assert.strictEqual(long.status, 400);
+    });
+
+    test('another user cannot rename it', async () => {
+        const other = bearer((await registerUser(app)).token);
+        const conv = await createConversation();
+        const res = await request(app)
+            .patch(`/api/conversations/${conv.id}`)
+            .set(other)
+            .send({ title: 'hacked' });
+        assert.strictEqual(res.status, 404);
+    });
+});
