@@ -17,6 +17,9 @@ module.exports = [
                 clearInterval: 'readonly',
                 AbortController: 'readonly',
                 Buffer: 'readonly',
+                fetch: 'readonly',
+                AbortSignal: 'readonly',
+                URL: 'readonly',
             },
         },
         rules: {
