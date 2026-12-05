@@ -19,7 +19,7 @@ function errorHandler(err, req, res, _next) {
     }
 
     // أخطاء الـ AI provider: نسجلها عندنا ونرد للعميل برسالة عامة
-    if (err instanceof Anthropic.APIError) {
+    if (err instanceof Anthropic.APIError || err.isAiProviderError) {
         logger.error('AI provider error', { status: err.status, message: err.message });
         return res.status(502).json({ error: 'AI service error' });
     }

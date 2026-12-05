@@ -57,6 +57,12 @@ if (!columns.some((column) => column.name === 'user_id')) {
     );
 }
 
+// Databases created before custom instructions have no such column
+const userColumns = db.prepare('PRAGMA table_info(users)').all();
+if (!userColumns.some((column) => column.name === 'instructions')) {
+    db.exec("ALTER TABLE users ADD COLUMN instructions TEXT NOT NULL DEFAULT ''");
+}
+
 db.exec(`
     CREATE INDEX IF NOT EXISTS idx_conversations_user
         ON conversations (user_id, updated_at);

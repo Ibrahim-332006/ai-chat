@@ -124,3 +124,50 @@ describe('protected routes', () => {
         assert.strictEqual(res.status, 200);
     });
 });
+
+describe('custom instructions', () => {
+    test('start empty, can be saved and are returned by /me', async () => {
+        const { token } = await registerUser(app);
+        const first = await request(app).get('/api/auth/me').set(bearer(token));
+        assert.strictEqual(first.body.user.instructions, '');
+
+        const saved = await request(app)
+            .patch('/api/auth/me')
+            .set(bearer(token))
+            .send({ instructions: '  Be brief.  ' });
+        assert.strictEqual(saved.status, 200);
+        assert.strictEqual(saved.body.user.instructions, 'Be brief.');
+
+        const again = await request(app).get('/api/auth/me').set(bearer(token));
+        assert.strictEqual(again.body.user.instructions, 'Be brief.');
+    });
+
+    test('rejects a missing, non-string or too long value', async () => {
+        const { token } = await registerUser(app);
+        const url = '/api/auth/me';
+        const none = await request(app).patch(url).set(bearer(token)).send({});
+        assert.strictEqual(none.status, 400);
+        const long = await request(app)
+            .patch(url)
+            .set(bearer(token))
+            .send({ instructions: 'a'.repeat(1001) });
+        assert.strictEqual(long.status, 400);
+        assert.match(long.body.error, /too long/);
+    });
+
+    test('are private to each user', async () => {
+        const a = await registerUser(app);
+        const b = await registerUser(app);
+        await request(app)
+            .patch('/api/auth/me')
+            .set(bearer(a.token))
+            .send({ instructions: 'secret' });
+        const res = await request(app).get('/api/auth/me').set(bearer(b.token));
+        assert.strictEqual(res.body.user.instructions, '');
+    });
+
+    test('need a token', async () => {
+        const res = await request(app).patch('/api/auth/me').send({ instructions: 'x' });
+        assert.strictEqual(res.status, 401);
+    });
+});

@@ -8,6 +8,8 @@ const insertUser = db.prepare(
     'INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)'
 );
 const selectByEmail = db.prepare('SELECT id, email, password_hash FROM users WHERE email = ?');
+const selectInstructions = db.prepare('SELECT instructions FROM users WHERE id = ?');
+const updateInstructions = db.prepare('UPDATE users SET instructions = ? WHERE id = ?');
 const insertSession = db.prepare(
     'INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)'
 );
@@ -33,6 +35,14 @@ function createUser(email, passwordHash) {
 
 function findByEmail(email) {
     return selectByEmail.get(email) ?? null;
+}
+
+function getInstructions(userId) {
+    return selectInstructions.get(userId)?.instructions ?? '';
+}
+
+function setInstructions(userId, instructions) {
+    updateInstructions.run(instructions, userId);
 }
 
 // Returns the raw token (the database only keeps its hash)
@@ -61,4 +71,12 @@ function removeSession(token) {
     deleteSession.run(hashToken(token));
 }
 
-module.exports = { createUser, findByEmail, createSession, findSession, removeSession };
+module.exports = {
+    createUser,
+    findByEmail,
+    getInstructions,
+    setInstructions,
+    createSession,
+    findSession,
+    removeSession,
+};

@@ -11,8 +11,8 @@ class AiProviderError extends Error {
 
 // ---- Adapter: the only part that depends on the model's API ----
 // Adjust these two functions once the real contract is known.
-function buildBody(messages) {
-    return { messages };
+function buildBody(messages, instructions) {
+    return instructions ? { messages, system: instructions } : { messages };
 }
 
 function extractReply(data) {
@@ -23,7 +23,7 @@ function extractReply(data) {
 }
 // -----------------------------------------------------------------
 
-async function askCustom(messages, signal) {
+async function askCustom(messages, signal, instructions = '') {
     const { customUrl, customApiKey, customTimeoutMs } = config.ai;
     const timeout = AbortSignal.timeout(customTimeoutMs);
 
@@ -35,7 +35,7 @@ async function askCustom(messages, signal) {
                 'Content-Type': 'application/json',
                 ...(customApiKey ? { Authorization: `Bearer ${customApiKey}` } : {}),
             },
-            body: JSON.stringify(buildBody(messages)),
+            body: JSON.stringify(buildBody(messages, instructions)),
             signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
         });
     } catch (err) {
@@ -56,8 +56,8 @@ async function askCustom(messages, signal) {
 
 // The model answers in one piece for now, so the reply is cut into words
 // to keep the same streaming behaviour as the other providers.
-async function* streamCustom(messages, signal) {
-    const reply = await askCustom(messages, signal);
+async function* streamCustom(messages, signal, instructions = '') {
+    const reply = await askCustom(messages, signal, instructions);
     for (const piece of reply.split(/(?<= )/)) {
         if (signal?.aborted) return;
         yield piece;

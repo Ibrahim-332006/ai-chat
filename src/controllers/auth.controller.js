@@ -3,6 +3,7 @@ const { HttpError } = require('../middleware/errors');
 const { hashPassword, verifyPassword, DUMMY_HASH } = require('../auth');
 const users = require('../store/users');
 
+const MAX_INSTRUCTIONS = 1000;
 const emailSchema = z.string().email();
 
 function parseCredentials(body, { checkPasswordLength }) {
@@ -51,7 +52,20 @@ function logout(req, res) {
 }
 
 function me(req, res) {
-    res.json({ user: req.user });
+    res.json({ user: { ...req.user, instructions: users.getInstructions(req.user.id) } });
 }
 
-module.exports = { register, login, logout, me };
+function updateMe(req, res) {
+    const value = req.body?.instructions;
+    if (typeof value !== 'string') throw new HttpError(400, 'instructions must be a string');
+
+    const instructions = value.trim();
+    if (instructions.length > MAX_INSTRUCTIONS) {
+        throw new HttpError(400, `instructions are too long (max ${MAX_INSTRUCTIONS})`);
+    }
+
+    users.setInstructions(req.user.id, instructions);
+    res.json({ user: { ...req.user, instructions } });
+}
+
+module.exports = { register, login, logout, me, updateMe };
