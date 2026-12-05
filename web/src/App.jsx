@@ -7,6 +7,7 @@ import {
     sendMessageStream,
 } from './api';
 import './App.css';
+import Markdown from 'react-markdown';
 
 export default function App() {
     const [conversations, setConversations] = useState([]);
@@ -177,11 +178,21 @@ export default function App() {
                     {messages.length === 0 && (
                         <p className="empty">Start a conversation by sending a message.</p>
                     )}
-                    {messages.map((m, i) => (
-                        <div key={i} className={`message ${m.role}`} dir="auto">
-                            {m.content || (sending && i === messages.length - 1 ? '…' : '')}
-                        </div>
-                    ))}
+            {messages.map((m, i) => (
+            <div key={i} className={`message ${m.role}`} dir="auto">
+                {m.content ? (
+                m.role === 'assistant' ? (
+                    <Markdown>{m.content}</Markdown>
+                ) : (
+                    m.content
+                )
+                ) : sending && i === messages.length - 1 ? (
+                '…'
+                ) : (
+                ''
+                )}
+            </div>
+            ))}
                     <div ref={bottomRef} />
                 </div>
 
