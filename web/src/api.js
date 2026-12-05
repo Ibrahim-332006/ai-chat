@@ -1,32 +1,102 @@
-async function request(path, options) {
-  const res = await fetch(path, options)
-  if (res.status === 204) return null
-  const body = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(body.error || `Request failed (${res.status})`)
-  return body
+const TOKEN_KEY = 'token'
+
+export function getToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
 }
 
-export const createConversation = () =>
-  request('/api/conversations', { method: 'POST' })
+function setToken(token) {
+  try {
+    localStorage.setItem(TOKEN_KEY, token)
+  } catch {
+    // Storage can be unavailable (private mode): the session just will not survive a reload
+  }
+}
 
-export const listConversations = async () =>
-  (await request('/api/conversations')).conversations
+function clearToken() {
+  try {
+    localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // Nothing to clear
+  }
+}
+
+function authHeaders() {
+  const token = getToken()
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+// An expired or revoked token: forget it and tell the app to show the login screen
+function handleUnauthorized(res) {
+  if (res.status === 401 && getToken()) {
+    clearToken()
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('auth:logout'))
+  }
+}
+
+async function request(path, { method = 'GET', body, headers } = {}) {
+  const res = await fetch(path, {
+    method,
+    headers: {
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...authHeaders(),
+      ...headers,
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  if (res.status === 204) return null
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    handleUnauthorized(res)
+    throw new Error(data.error || `Request failed (${res.status})`)
+  }
+  return data
+}
+
+export async function register(email, password) {
+  const data = await request('/api/auth/register', { method: 'POST', body: { email, password } })
+  setToken(data.token)
+  return data.user
+}
+
+export async function login(email, password) {
+  const data = await request('/api/auth/login', { method: 'POST', body: { email, password } })
+  setToken(data.token)
+  return data.user
+}
+
+export async function logout() {
+  try {
+    await request('/api/auth/logout', { method: 'POST' })
+  } catch {
+    // Even if the server is unreachable, forget the token on this device
+  } finally {
+    clearToken()
+  }
+}
+
+export const createConversation = () => request('/api/conversations', { method: 'POST' })
+
+export const listConversations = async () => (await request('/api/conversations')).conversations
 
 export const getConversation = (id) => request(`/api/conversations/${id}`)
 
-export const deleteConversation = (id) =>
-  request(`/api/conversations/${id}`, { method: 'DELETE' })
+export const deleteConversation = (id) => request(`/api/conversations/${id}`, { method: 'DELETE' })
 
 // Sends a message and reads the SSE stream. Calls onText for each piece.
 export async function sendMessageStream(id, message, onText, signal) {
   const res = await fetch(`/api/conversations/${id}/messages/stream`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify({ message }),
     signal,
   })
 
   if (!res.ok) {
+    handleUnauthorized(res)
     const body = await res.json().catch(() => ({}))
     throw new Error(body.error || `Request failed (${res.status})`)
   }

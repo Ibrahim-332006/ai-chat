@@ -14,8 +14,23 @@ db.exec(`
     PRAGMA foreign_keys = ON;
     PRAGMA journal_mode = WAL;
 
+    CREATE TABLE IF NOT EXISTS users (
+        id            TEXT PRIMARY KEY,
+        email         TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        created_at    TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS sessions (
+        token_hash TEXT PRIMARY KEY,
+        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS conversations (
         id         TEXT PRIMARY KEY,
+        user_id    TEXT REFERENCES users(id) ON DELETE CASCADE,
         title      TEXT NOT NULL,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
@@ -31,6 +46,20 @@ db.exec(`
 
     CREATE INDEX IF NOT EXISTS idx_messages_conversation
         ON messages (conversation_id, id);
+`);
+
+// Databases created before auth have no user_id column: add it.
+// Old conversations keep user_id NULL, so no user can see them.
+const columns = db.prepare('PRAGMA table_info(conversations)').all();
+if (!columns.some((column) => column.name === 'user_id')) {
+    db.exec(
+        'ALTER TABLE conversations ADD COLUMN user_id TEXT REFERENCES users(id) ON DELETE CASCADE'
+    );
+}
+
+db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_conversations_user
+        ON conversations (user_id, updated_at);
 `);
 
 module.exports = db;

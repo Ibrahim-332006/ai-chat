@@ -1,7 +1,10 @@
 const { Router } = require('express');
 const c = require('../controllers/conversations.controller');
+const { requireAuth } = require('../middleware/auth');
 
 const router = Router();
+
+router.use(requireAuth);
 
 router.post('/', c.createConversation);
 router.get('/', c.listConversations);

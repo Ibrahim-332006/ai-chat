@@ -11,6 +11,7 @@ const schema = z.object({
     RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(30),
     DB_PATH: z.string().trim().default('data/ai-chat.db'),
     LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+    AUTH_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(10),
 });
 
 // A line like `PORT=` in .env gives an empty string: treat it as "not set"
@@ -43,4 +44,5 @@ module.exports = Object.freeze({
     rateLimitPerMin: env.RATE_LIMIT_PER_MIN,
     db: Object.freeze({ path: env.DB_PATH }),
     logLevel: env.LOG_LEVEL,
+    authRateLimitPerMin: env.AUTH_RATE_LIMIT_PER_MIN,
 });

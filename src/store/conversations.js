@@ -2,10 +2,10 @@ const { randomUUID } = require('node:crypto');
 const db = require('../db');
 
 const insertConversation = db.prepare(
-    'INSERT INTO conversations (id, title, created_at, updated_at) VALUES (?, ?, ?, ?)'
+    'INSERT INTO conversations (id, user_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)'
 );
 const selectConversation = db.prepare(
-    'SELECT id, title, created_at, updated_at FROM conversations WHERE id = ?'
+    'SELECT id, title, created_at, updated_at FROM conversations WHERE id = ? AND user_id = ?'
 );
 const selectMessages = db.prepare(
     'SELECT role, content, created_at FROM messages WHERE conversation_id = ? ORDER BY id'
@@ -14,10 +14,11 @@ const selectList = db.prepare(`
     SELECT c.id, c.title, c.created_at, c.updated_at, COUNT(m.id) AS message_count
     FROM conversations c
     LEFT JOIN messages m ON m.conversation_id = c.id
+    WHERE c.user_id = ?
     GROUP BY c.id
     ORDER BY c.updated_at DESC
 `);
-const deleteConversation = db.prepare('DELETE FROM conversations WHERE id = ?');
+const deleteConversation = db.prepare('DELETE FROM conversations WHERE id = ? AND user_id = ?');
 const countMessages = db.prepare('SELECT COUNT(*) AS n FROM messages WHERE conversation_id = ?');
 const insertMessage = db.prepare(
     'INSERT INTO messages (conversation_id, role, content, created_at) VALUES (?, ?, ?, ?)'
@@ -25,15 +26,17 @@ const insertMessage = db.prepare(
 const touchConversation = db.prepare('UPDATE conversations SET updated_at = ? WHERE id = ?');
 const setTitle = db.prepare('UPDATE conversations SET title = ? WHERE id = ?');
 
-function create() {
+// Every function takes the owner's id. A conversation of another user looks like it does not exist.
+
+function create(userId) {
     const now = new Date().toISOString();
     const id = randomUUID();
-    insertConversation.run(id, 'New conversation', now, now);
+    insertConversation.run(id, userId, 'New conversation', now, now);
     return { id, title: 'New conversation', createdAt: now, updatedAt: now, messages: [] };
 }
 
-function list() {
-    return selectList.all().map((row) => ({
+function list(userId) {
+    return selectList.all(userId).map((row) => ({
         id: row.id,
         title: row.title,
         createdAt: row.created_at,
@@ -42,8 +45,8 @@ function list() {
     }));
 }
 
-function get(id) {
-    const row = selectConversation.get(id);
+function get(id, userId) {
+    const row = selectConversation.get(id, userId);
     if (!row) return null;
 
     return {
@@ -59,14 +62,14 @@ function get(id) {
     };
 }
 
-function remove(id) {
-    return deleteConversation.run(id).changes > 0;
+function remove(id, userId) {
+    return deleteConversation.run(id, userId).changes > 0;
 }
 
 // Saves the user message and the assistant reply together (one transaction),
 // so history never ends up with a user message that has no answer.
-function addExchange(id, userText, assistantText) {
-    if (!selectConversation.get(id)) return null;
+function addExchange(id, userId, userText, assistantText) {
+    if (!selectConversation.get(id, userId)) return null;
 
     const now = new Date().toISOString();
     db.exec('BEGIN');
@@ -80,7 +83,7 @@ function addExchange(id, userText, assistantText) {
         db.exec('ROLLBACK');
         throw err;
     }
-    return get(id);
+    return get(id, userId);
 }
 
 module.exports = { create, list, get, remove, addExchange };
