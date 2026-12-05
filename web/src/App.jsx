@@ -9,7 +9,7 @@ import {
 import './App.css';
 import Markdown from 'react-markdown';
 
-export default function App() {
+export default function App({ onLogout }) {
     const [conversations, setConversations] = useState([]);
     const [activeId, setActiveId] = useState(null);
     const [messages, setMessages] = useState([]);
@@ -171,6 +171,9 @@ export default function App() {
                         </li>
                     ))}
                 </ul>
+                        <button className="new-chat logout" onClick={onLogout}>
+                Log out
+        </button>
             </aside>
 
             <main className="chat">

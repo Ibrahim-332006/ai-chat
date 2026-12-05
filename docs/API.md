@@ -1,88 +1,142 @@
 # API Reference
 
-Base URL (local): `http://localhost:3000`
+Base URL (development): `http://localhost:3000`
 
-All request and response bodies are JSON (`Content-Type: application/json`), except the streaming endpoints, which return Server-Sent Events.
+All request and response bodies are JSON (UTF-8), except the streaming endpoints, which respond with Server-Sent Events.
 
 ## Conventions
 
+### Authentication
+
+Every endpoint except `GET /api/health` and the register/login endpoints needs a token:
+
+```
+Authorization: Bearer <token>
+```
+
+Get a token from `POST /api/auth/register` or `POST /api/auth/login`. A token is valid for 30 days or until `POST /api/auth/logout`. A missing, wrong, expired or logged-out token gets `401 authentication required`.
+
+Conversations belong to the user who created them. Another user's conversation behaves as if it does not exist (`404`).
+
 ### Errors
 
-Every error response has this shape:
+Every error response has the same shape:
 
 ```json
 { "error": "message is required" }
 ```
 
-| Status | Meaning                                                                                         |
-| ------ | ----------------------------------------------------------------------------------------------- |
-| 400    | Validation error (`message is required`, `message is too long (max 2000)`, `Invalid JSON body`) |
-| 404    | Unknown route or unknown conversation (`conversation not found`)                                |
-| 429    | Rate limit exceeded (`Too many requests, please slow down.`)                                    |
-| 502    | The AI provider failed (`AI service error`)                                                     |
-| 500    | Unexpected server error (`Internal server error`)                                               |
+| Status | When                                                                                                            |
+| ------ | --------------------------------------------------------------------------------------------------------------- |
+| 400    | Invalid body (`message is required`, `message is too long (max 2000)`, `email is invalid`, `Invalid JSON body`) |
+| 401    | Missing or invalid token (`authentication required`), or wrong credentials (`invalid email or password`)        |
+| 404    | Unknown route, or unknown conversation (`conversation not found`)                                               |
+| 409    | Email already registered (`email is already registered`)                                                        |
+| 429    | Rate limit exceeded                                                                                             |
+| 502    | The AI provider failed (`AI service error`)                                                                     |
+| 500    | Unexpected server error (`Internal server error`)                                                               |
 
-Internal error details are never sent to the client. They are logged on the server.
+The server never sends provider error details to the client. They are logged on the server only.
 
 ### Limits
 
-- `message`: a string, trimmed, 1 to 2000 characters.
-- Request body: max 10 KB.
-- Rate limit: `RATE_LIMIT_PER_MIN` requests per minute per IP (default 30). It counts **POST requests only** on `/api/chat` and `/api/conversations`. GET and DELETE are not counted. Limit info is returned in the `RateLimit` and `RateLimit-Policy` headers.
-- History: the last 20 messages of a conversation are sent to the model.
+- `message`: trimmed, 1 to 2000 characters.
+- `email`: valid address, up to 254 characters. It is stored in lowercase.
+- `password`: 8 to 128 characters (the minimum is only checked at registration).
+- Request body: 10 KB maximum.
+- Rate limit on `POST /api/chat` and `POST /api/conversations/...`: 30 requests per minute per IP (`RATE_LIMIT_PER_MIN`).
+- Rate limit on `POST /api/auth/...`: 10 requests per minute per IP (`AUTH_RATE_LIMIT_PER_MIN`).
+- `GET` and `DELETE` are not rate limited. When a limit is hit the server answers `429` and sends the standard `RateLimit` headers.
+- The last 20 messages of a conversation are sent to the model as context.
 
 ### CORS
 
-In production, only the origins listed in `CORS_ORIGINS` are allowed. In development, all origins are allowed.
-
----
+Only the origins listed in the `CORS_ORIGINS` environment variable are allowed (comma-separated). When it is empty, all origins are allowed (development only).
 
 ## Health
 
 ### `GET /api/health`
 
-Response `200`:
+Public.
 
 ```json
 { "status": "ok" }
 ```
 
----
+## Auth
 
-## Conversations
+### `POST /api/auth/register`
 
-### `POST /api/conversations`
+```json
+{ "email": "me@example.com", "password": "at-least-8-chars" }
+```
 
-Creates an empty conversation. No body needed.
-
-Response `201`:
+Response `201` (the user is logged in right away):
 
 ```json
 {
-    "id": "f934b919-4fce-409d-be70-39e5063922c0",
-    "title": "New conversation",
-    "createdAt": "2026-12-02T13:38:44.471Z",
-    "updatedAt": "2026-12-02T13:38:44.471Z",
-    "messages": []
+    "token": "mJ4...",
+    "user": { "id": "2dbc6940-682f-4154-9f1f-1138945a1722", "email": "me@example.com" }
 }
 ```
 
-The title is set automatically from the first 40 characters of the first user message.
+Errors: `400` (validation), `409` (email already registered).
+
+### `POST /api/auth/login`
+
+Same request body. Response `200`: same shape as register.
+
+Errors: `400` (validation), `401 invalid email or password` (the same message for a wrong password and an unknown email).
+
+### `POST /api/auth/logout`
+
+Needs a token. Invalidates it. Response `204` (no body).
+
+### `GET /api/auth/me`
+
+Needs a token. Response `200`:
+
+```json
+{ "user": { "id": "2dbc6940-682f-4154-9f1f-1138945a1722", "email": "me@example.com" } }
+```
+
+## Conversations
+
+All endpoints below need a token.
+
+A conversation has this shape:
+
+```json
+{
+    "id": "dfade82c-271e-4b63-8d14-fd438b792ea8",
+    "title": "hello",
+    "createdAt": "2026-12-04T19:32:59.269Z",
+    "updatedAt": "2026-12-04T19:36:21.277Z",
+    "messages": [
+        { "role": "user", "content": "hello", "createdAt": "2026-12-04T19:36:21.277Z" },
+        { "role": "assistant", "content": "Hi!", "createdAt": "2026-12-04T19:36:21.277Z" }
+    ]
+}
+```
+
+The title is set from the first 40 characters of the first user message. A new conversation is titled `New conversation`.
+
+### `POST /api/conversations`
+
+Creates an empty conversation. No body. Response `201`: the conversation object (with `"messages": []`).
 
 ### `GET /api/conversations`
 
-Lists conversations, most recently updated first.
-
-Response `200`:
+Lists your conversations, most recently updated first. Response `200`:
 
 ```json
 {
     "conversations": [
         {
-            "id": "f934b919-4fce-409d-be70-39e5063922c0",
+            "id": "dfade82c-271e-4b63-8d14-fd438b792ea8",
             "title": "hello",
-            "createdAt": "2026-12-02T13:38:44.471Z",
-            "updatedAt": "2026-12-02T13:39:29.739Z",
+            "createdAt": "2026-12-04T19:32:59.269Z",
+            "updatedAt": "2026-12-04T19:36:21.277Z",
             "messageCount": 2
         }
     ]
@@ -91,40 +145,17 @@ Response `200`:
 
 ### `GET /api/conversations/:id`
 
-Returns one conversation with all its messages.
-
-Response `200`:
-
-```json
-{
-    "id": "f934b919-4fce-409d-be70-39e5063922c0",
-    "title": "hello",
-    "createdAt": "2026-12-02T13:38:44.471Z",
-    "updatedAt": "2026-12-02T13:39:29.739Z",
-    "messages": [
-        { "role": "user", "content": "hello", "createdAt": "2026-12-02T13:39:29.739Z" },
-        { "role": "assistant", "content": "...", "createdAt": "2026-12-02T13:39:29.739Z" }
-    ]
-}
-```
-
-Errors: `404 conversation not found`.
+Response `200`: the conversation object with all its messages. `404` if it does not exist or is not yours.
 
 ### `DELETE /api/conversations/:id`
 
-Deletes the conversation and all its messages.
-
-Response `204` (no body). Errors: `404 conversation not found`.
-
----
+Deletes the conversation and its messages. Response `204` (no body). `404` if it does not exist or is not yours.
 
 ## Messages
 
 ### `POST /api/conversations/:id/messages`
 
-Sends a message and waits for the full reply.
-
-Request:
+Sends a message and returns the full reply once it is ready.
 
 ```json
 { "message": "hello" }
@@ -133,28 +164,24 @@ Request:
 Response `200`:
 
 ```json
-{ "reply": "..." }
+{ "reply": "Hi! How can I help?" }
 ```
 
-The user message and the reply are saved together after the reply completes.
-
-Errors: `400` (validation), `404 conversation not found`, `429`, `502`.
+Both the user message and the reply are saved only after the reply is complete.
 
 ### `POST /api/conversations/:id/messages/stream`
 
-Same as above, but the reply is streamed as Server-Sent Events.
+Same as above, but the reply is streamed as Server-Sent Events. Authentication errors (`401`), validation errors (`400`) and `404` are returned as normal JSON responses **before** the stream starts. Once the stream has started, the status is always `200` and errors are sent as an `error` event.
 
-Request: same as above.
+Response headers: `Content-Type: text/event-stream`.
 
-Response `200` with `Content-Type: text/event-stream`. Events:
+| Event   | Data                                | Meaning                               |
+| ------- | ----------------------------------- | ------------------------------------- |
+| `text`  | `{ "text": "Hi " }`                 | A piece of the reply. Append it.      |
+| `done`  | `{}`                                | The reply is complete and was saved.  |
+| `error` | `{ "message": "AI service error" }` | The stream failed. Nothing was saved. |
 
-| Event   | Data                              | Meaning                                    |
-| ------- | --------------------------------- | ------------------------------------------ |
-| `text`  | `{"text": "..."}`                 | A piece of the reply. Append it to the UI. |
-| `done`  | `{}`                              | The reply is complete and was saved.       |
-| `error` | `{"message": "AI service error"}` | The stream failed. Nothing was saved.      |
-
-Example:
+Example stream:
 
 ```
 event: text
@@ -165,77 +192,24 @@ data: {"text":"said: "}
 
 event: done
 data: {}
+
 ```
 
-Notes:
+The server also sends a comment line (`: ping`) every 15 seconds to keep the connection alive. Ignore lines that do not start with `event:` or `data:`.
 
-- Validation errors (`400`) and `404` are returned as a normal JSON response **before** the stream starts. Check `res.ok` before reading the stream.
-- The reply is saved only if the stream finishes with `done`. If the client disconnects or an `error` event is sent, nothing is saved.
-- Lines starting with `: ping` are heartbeats (every 15 seconds). Ignore them.
+**Saving rules:** the exchange (user message and reply) is saved only when the stream finishes with `done`. If the stream fails, or the client closes the connection (for example, a Stop button calling `AbortController.abort()`), nothing is saved. The client should then remove the unfinished messages from the screen.
 
----
+## Legacy endpoints
 
-## Single-message chat (no history)
+These need a token, take a single message with no history and do not save anything. Prefer the conversation endpoints.
 
-### `POST /api/chat`
+- `POST /api/chat`: body `{ "message": "..." }`, response `{ "reply": "..." }`.
+- `POST /api/chat/stream`: same SSE events as above.
 
-Request: `{ "message": "hello" }`. Response `200`: `{ "reply": "..." }`.
+## Frontend notes
 
-### `POST /api/chat/stream`
-
-Same SSE events as the conversation stream. Nothing is saved.
-
----
-
-## Notes for the frontend
-
-### Streaming with `fetch` (not `EventSource`)
-
-The browser `EventSource` only supports GET requests, so it cannot be used with these POST endpoints. Use `fetch` and read the response body stream:
-
-```js
-async function sendStream(conversationId, message, onText) {
-    const res = await fetch(`/api/conversations/${conversationId}/messages/stream`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message }),
-    });
-
-    if (!res.ok) {
-        const { error } = await res.json();
-        throw new Error(error);
-    }
-
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-
-    while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-
-        // Events are separated by a blank line
-        const blocks = buffer.split('\n\n');
-        buffer = blocks.pop();
-
-        for (const block of blocks) {
-            const eventLine = block.split('\n').find((l) => l.startsWith('event: '));
-            const dataLine = block.split('\n').find((l) => l.startsWith('data: '));
-            if (!eventLine || !dataLine) continue; // heartbeat
-            const event = eventLine.slice(7);
-            const data = JSON.parse(dataLine.slice(6));
-
-            if (event === 'text') onText(data.text);
-            else if (event === 'error') throw new Error(data.message);
-            else if (event === 'done') return;
-        }
-    }
-}
-```
-
-### Other tips
-
-- Create a conversation first (`POST /api/conversations`) and keep its `id`.
-- To stop a reply, abort the `fetch` (`AbortController`). The server stops the AI call and saves nothing.
-- Without an API key the server answers with a simulated reply (`You said: "...". This is a simulated answer (no API key set).`), which is useful for frontend development.
+- The browser `EventSource` only supports `GET` and cannot send an `Authorization` header, so it cannot be used here. Use `fetch` with `POST` and read `response.body` with a reader, splitting events on a blank line (`\n\n`).
+- Keep the token (for example in `localStorage`) and send it on every request. On any `401`, drop the token and show the login screen.
+- To cancel a stream, pass an `AbortController` signal to `fetch`. The server detects the closed connection and stops.
+- The mock AI is used when `ANTHROPIC_API_KEY` is empty. Its reply starts with `You said: "..."` and ends with the size of the context.
+- Handle `429` by showing a message and letting the user retry later.
