@@ -62,6 +62,7 @@ async function postMessageStream(req, res) {
             sse.send('text', { text });
         }
         // Save only if the reply completed (nothing is saved on error or disconnect)
+        if (sse.signal.aborted) return;
         store.addExchange(conversation.id, message, full);
         sse.send('done', {});
     } catch (err) {

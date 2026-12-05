@@ -17,8 +17,9 @@ async function mockAI(messages) {
     return mockText(messages);
 }
 
-async function* mockStream(messages) {
+async function* mockStream(messages, signal) {
     for (const word of mockText(messages).split(/(?<= )/)) {
+        if (signal?.aborted) return;
         await sleep(100);
         yield word;
     }
@@ -44,7 +45,7 @@ async function askAI(messages) {
 // Yields text pieces as they arrive
 async function* streamAI(messages, signal) {
     if (!client) {
-        yield* mockStream(messages);
+        yield* mockStream(messages, signal);
         return;
     }
 
