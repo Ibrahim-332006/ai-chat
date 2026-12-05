@@ -1,6 +1,7 @@
 const { askAI, streamAI } = require('../ai');
 const { HttpError } = require('../middleware/errors');
 const store = require('../store/conversations');
+const users = require('../store/users');
 const { parseMessage, openSse } = require('./shared');
 
 const MAX_HISTORY = 20; // last N messages sent to the model
@@ -53,8 +54,9 @@ function renameConversation(req, res) {
 async function postMessage(req, res) {
     const conversation = findOr404(req.params.id, req.user.id);
     const message = parseMessage(req.body);
+    const instructions = users.getInstructions(req.user.id);
 
-    const reply = await askAI(buildContext(conversation, message));
+    const reply = await askAI(buildContext(conversation, message), { instructions });
     store.addExchange(conversation.id, req.user.id, message, reply);
 
     res.json({ reply });
@@ -64,11 +66,12 @@ async function postMessageStream(req, res) {
     const conversation = findOr404(req.params.id, req.user.id);
     const message = parseMessage(req.body);
     const context = buildContext(conversation, message);
+    const instructions = users.getInstructions(req.user.id);
     const sse = openSse(res);
 
     try {
         let full = '';
-        for await (const text of streamAI(context, sse.signal)) {
+        for await (const text of streamAI(context, sse.signal, { instructions })) {
             full += text;
             sse.send('text', { text });
         }
@@ -89,7 +92,7 @@ module.exports = {
     listConversations,
     getConversation,
     deleteConversation,
+    renameConversation,
     postMessage,
     postMessageStream,
-    renameConversation,
 };

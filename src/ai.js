@@ -9,6 +9,13 @@ const client =
     config.ai.provider === 'anthropic' ? new Anthropic({ apiKey: config.ai.apiKey }) : null;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// The user's own instructions (if any) are added after the base prompt
+function systemPrompt(instructions) {
+    return instructions
+        ? `${SYSTEM}\n\nThe user's own instructions for you:\n${instructions}`
+        : SYSTEM;
+}
+
 function mockText(messages) {
     const last = messages[messages.length - 1];
     return `You said: "${last.content}". This is a simulated answer (no API key set). Context: ${messages.length} message(s).`;
@@ -28,14 +35,16 @@ async function* mockStream(messages, signal) {
 }
 
 // messages: [{ role: 'user' | 'assistant', content: string }]
-async function askAI(messages) {
-    if (config.ai.provider === 'custom') return custom.askCustom(messages);
+async function askAI(messages, { instructions = '' } = {}) {
+    if (config.ai.provider === 'custom') {
+        return custom.askCustom(messages, undefined, instructions);
+    }
     if (!client) return mockAI(messages);
 
     const response = await client.messages.create({
         model: MODEL,
         max_tokens: 1024,
-        system: SYSTEM,
+        system: systemPrompt(instructions),
         messages,
     });
 
@@ -46,9 +55,9 @@ async function askAI(messages) {
 }
 
 // Yields text pieces as they arrive
-async function* streamAI(messages, signal) {
+async function* streamAI(messages, signal, { instructions = '' } = {}) {
     if (config.ai.provider === 'custom') {
-        yield* custom.streamCustom(messages, signal);
+        yield* custom.streamCustom(messages, signal, instructions);
         return;
     }
 
@@ -58,7 +67,13 @@ async function* streamAI(messages, signal) {
     }
 
     const stream = await client.messages.create(
-        { model: MODEL, max_tokens: 1024, system: SYSTEM, messages, stream: true },
+        {
+            model: MODEL,
+            max_tokens: 1024,
+            system: systemPrompt(instructions),
+            messages,
+            stream: true,
+        },
         { signal }
     );
 
