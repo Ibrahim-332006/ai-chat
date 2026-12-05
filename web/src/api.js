@@ -86,6 +86,8 @@ export const getConversation = (id) => request(`/api/conversations/${id}`)
 
 export const deleteConversation = (id) => request(`/api/conversations/${id}`, { method: 'DELETE' })
 
+export const renameConversation = (id, title) =>
+  request(`/api/conversations/${id}`, { method: 'PATCH', body: { title } })
 // Sends a message and reads the SSE stream. Calls onText for each piece.
 export async function sendMessageStream(id, message, onText, signal) {
   const res = await fetch(`/api/conversations/${id}/messages/stream`, {

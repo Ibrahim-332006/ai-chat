@@ -39,6 +39,17 @@ function deleteConversation(req, res) {
     res.status(204).end();
 }
 
+function renameConversation(req, res) {
+    findOr404(req.params.id, req.user.id);
+
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+    if (!title) throw new HttpError(400, 'title is required');
+    if (title.length > 100) throw new HttpError(400, 'title is too long (max 100)');
+
+    store.rename(req.params.id, req.user.id, title);
+    res.json(findOr404(req.params.id, req.user.id));
+}
+
 async function postMessage(req, res) {
     const conversation = findOr404(req.params.id, req.user.id);
     const message = parseMessage(req.body);
@@ -80,4 +91,5 @@ module.exports = {
     deleteConversation,
     postMessage,
     postMessageStream,
+    renameConversation,
 };

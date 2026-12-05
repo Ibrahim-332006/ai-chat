@@ -25,7 +25,7 @@ const insertMessage = db.prepare(
 );
 const touchConversation = db.prepare('UPDATE conversations SET updated_at = ? WHERE id = ?');
 const setTitle = db.prepare('UPDATE conversations SET title = ? WHERE id = ?');
-
+const renameStmt = db.prepare('UPDATE conversations SET title = ? WHERE id = ? AND user_id = ?');
 // Every function takes the owner's id. A conversation of another user looks like it does not exist.
 
 function create(userId) {
@@ -86,4 +86,8 @@ function addExchange(id, userId, userText, assistantText) {
     return get(id, userId);
 }
 
-module.exports = { create, list, get, remove, addExchange };
+function rename(id, userId, title) {
+    return renameStmt.run(title, id, userId).changes > 0;
+}
+
+module.exports = { create, list, get, remove, rename, addExchange };

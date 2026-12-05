@@ -151,6 +151,16 @@ Response `200`: the conversation object with all its messages. `404` if it does 
 
 Deletes the conversation and its messages. Response `204` (no body). `404` if it does not exist or is not yours.
 
+### `PATCH /api/conversations/:id`
+
+Renames the conversation.
+
+```json
+{ "title": "My chat" }
+```
+
+Response `200`: the conversation object. `400` if the title is empty or longer than 100 characters. `404` if it does not exist or is not yours.
+
 ## Messages
 
 ### `POST /api/conversations/:id/messages`
