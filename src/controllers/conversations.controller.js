@@ -5,8 +5,8 @@ const { parseMessage, openSse } = require('./shared');
 
 const MAX_HISTORY = 20; // last N messages sent to the model
 
-function findOr404(id) {
-    const conversation = store.get(id);
+function findOr404(id, userId) {
+    const conversation = store.get(id, userId);
     if (!conversation) throw new HttpError(404, 'conversation not found');
     return conversation;
 }
@@ -22,35 +22,35 @@ function buildContext(conversation, message) {
 }
 
 function createConversation(req, res) {
-    res.status(201).json(store.create());
+    res.status(201).json(store.create(req.user.id));
 }
 
 function listConversations(req, res) {
-    res.json({ conversations: store.list() });
+    res.json({ conversations: store.list(req.user.id) });
 }
 
 function getConversation(req, res) {
-    res.json(findOr404(req.params.id));
+    res.json(findOr404(req.params.id, req.user.id));
 }
 
 function deleteConversation(req, res) {
-    findOr404(req.params.id);
-    store.remove(req.params.id);
+    findOr404(req.params.id, req.user.id);
+    store.remove(req.params.id, req.user.id);
     res.status(204).end();
 }
 
 async function postMessage(req, res) {
-    const conversation = findOr404(req.params.id);
+    const conversation = findOr404(req.params.id, req.user.id);
     const message = parseMessage(req.body);
 
     const reply = await askAI(buildContext(conversation, message));
-    store.addExchange(conversation.id, message, reply);
+    store.addExchange(conversation.id, req.user.id, message, reply);
 
     res.json({ reply });
 }
 
 async function postMessageStream(req, res) {
-    const conversation = findOr404(req.params.id);
+    const conversation = findOr404(req.params.id, req.user.id);
     const message = parseMessage(req.body);
     const context = buildContext(conversation, message);
     const sse = openSse(res);
@@ -62,8 +62,7 @@ async function postMessageStream(req, res) {
             sse.send('text', { text });
         }
         // Save only if the reply completed (nothing is saved on error or disconnect)
-        if (sse.signal.aborted) return;
-        store.addExchange(conversation.id, message, full);
+        store.addExchange(conversation.id, req.user.id, message, full);
         sse.send('done', {});
     } catch (err) {
         sse.sendError(err);

@@ -1,15 +1,23 @@
-const { test, describe } = require('node:test');
+const { test, describe, before } = require('node:test');
 const assert = require('node:assert');
 const request = require('supertest');
 
-// Must be set before the app is loaded: in-memory DB, mock AI, quiet logs
+// Must be set before the app is loaded
 process.env.DB_PATH = ':memory:';
 process.env.ANTHROPIC_API_KEY = '';
 process.env.LOG_LEVEL = 'error';
+process.env.RATE_LIMIT_PER_MIN = '1000';
+process.env.AUTH_RATE_LIMIT_PER_MIN = '1000';
 const app = require('../src/app');
+const { registerUser, bearer } = require('./helpers');
 
-async function createConversation() {
-    const res = await request(app).post('/api/conversations');
+let auth;
+before(async () => {
+    auth = bearer((await registerUser(app)).token);
+});
+
+async function createConversation(headers = auth) {
+    const res = await request(app).post('/api/conversations').set(headers);
     assert.strictEqual(res.status, 201);
     return res.body;
 }
@@ -38,7 +46,7 @@ describe('conversations CRUD', () => {
 
     test('lists conversations with messageCount', async () => {
         const conv = await createConversation();
-        const res = await request(app).get('/api/conversations');
+        const res = await request(app).get('/api/conversations').set(auth);
         assert.strictEqual(res.status, 200);
         const found = res.body.conversations.find((c) => c.id === conv.id);
         assert.ok(found);
@@ -47,23 +55,45 @@ describe('conversations CRUD', () => {
 
     test('gets a conversation by id', async () => {
         const conv = await createConversation();
-        const res = await request(app).get(`/api/conversations/${conv.id}`);
+        const res = await request(app).get(`/api/conversations/${conv.id}`).set(auth);
         assert.strictEqual(res.status, 200);
         assert.strictEqual(res.body.id, conv.id);
     });
 
     test('returns 404 for an unknown conversation', async () => {
-        const res = await request(app).get('/api/conversations/not-a-real-id');
+        const res = await request(app).get('/api/conversations/not-a-real-id').set(auth);
         assert.strictEqual(res.status, 404);
         assert.match(res.body.error, /conversation not found/);
     });
 
     test('deletes a conversation, then returns 404', async () => {
         const conv = await createConversation();
-        const del = await request(app).delete(`/api/conversations/${conv.id}`);
+        const del = await request(app).delete(`/api/conversations/${conv.id}`).set(auth);
         assert.strictEqual(del.status, 204);
-        const after = await request(app).get(`/api/conversations/${conv.id}`);
+        const after = await request(app).get(`/api/conversations/${conv.id}`).set(auth);
         assert.strictEqual(after.status, 404);
+    });
+});
+
+describe('ownership', () => {
+    test('another user cannot read, list, write to or delete my conversation', async () => {
+        const other = bearer((await registerUser(app)).token);
+        const conv = await createConversation();
+        const url = `/api/conversations/${conv.id}`;
+
+        assert.strictEqual((await request(app).get(url).set(other)).status, 404);
+        assert.strictEqual((await request(app).delete(url).set(other)).status, 404);
+        const post = await request(app)
+            .post(`${url}/messages`)
+            .set(other)
+            .send({ message: 'hello' });
+        assert.strictEqual(post.status, 404);
+
+        const list = await request(app).get('/api/conversations').set(other);
+        assert.ok(!list.body.conversations.some((c) => c.id === conv.id));
+
+        // The owner still has it
+        assert.strictEqual((await request(app).get(url).set(auth)).status, 200);
     });
 });
 
@@ -72,11 +102,12 @@ describe('POST /api/conversations/:id/messages', () => {
         const conv = await createConversation();
         const res = await request(app)
             .post(`/api/conversations/${conv.id}/messages`)
+            .set(auth)
             .send({ message: 'hello' });
         assert.strictEqual(res.status, 200);
         assert.match(res.body.reply, /You said: "hello"/);
 
-        const saved = await request(app).get(`/api/conversations/${conv.id}`);
+        const saved = await request(app).get(`/api/conversations/${conv.id}`).set(auth);
         assert.strictEqual(saved.body.title, 'hello');
         assert.deepStrictEqual(
             saved.body.messages.map((m) => m.role),
@@ -87,8 +118,8 @@ describe('POST /api/conversations/:id/messages', () => {
     test('keeps history between messages', async () => {
         const conv = await createConversation();
         const url = `/api/conversations/${conv.id}/messages`;
-        await request(app).post(url).send({ message: 'one' });
-        const res = await request(app).post(url).send({ message: 'two' });
+        await request(app).post(url).set(auth).send({ message: 'one' });
+        const res = await request(app).post(url).set(auth).send({ message: 'two' });
         assert.match(res.body.reply, /Context: 3 message\(s\)/);
     });
 
@@ -96,6 +127,7 @@ describe('POST /api/conversations/:id/messages', () => {
         const conv = await createConversation();
         const res = await request(app)
             .post(`/api/conversations/${conv.id}/messages`)
+            .set(auth)
             .send({ message: '' });
         assert.strictEqual(res.status, 400);
         assert.match(res.body.error, /message is required/);
@@ -104,6 +136,7 @@ describe('POST /api/conversations/:id/messages', () => {
     test('returns 404 for an unknown conversation', async () => {
         const res = await request(app)
             .post('/api/conversations/not-a-real-id/messages')
+            .set(auth)
             .send({ message: 'hello' });
         assert.strictEqual(res.status, 404);
     });
@@ -114,6 +147,7 @@ describe('POST /api/conversations/:id/messages/stream', () => {
         const conv = await createConversation();
         const res = await request(app)
             .post(`/api/conversations/${conv.id}/messages/stream`)
+            .set(auth)
             .send({ message: 'hi' })
             .buffer(true)
             .parse((response, callback) => {
@@ -137,7 +171,7 @@ describe('POST /api/conversations/:id/messages/stream', () => {
             .join('');
         assert.match(full, /You said: "hi"/);
 
-        const saved = await request(app).get(`/api/conversations/${conv.id}`);
+        const saved = await request(app).get(`/api/conversations/${conv.id}`).set(auth);
         assert.strictEqual(saved.body.messages.length, 2);
         assert.strictEqual(saved.body.messages[1].content, full);
     });
@@ -146,6 +180,7 @@ describe('POST /api/conversations/:id/messages/stream', () => {
         const conv = await createConversation();
         const res = await request(app)
             .post(`/api/conversations/${conv.id}/messages/stream`)
+            .set(auth)
             .send({});
         assert.strictEqual(res.status, 400);
     });
