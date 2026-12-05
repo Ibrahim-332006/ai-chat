@@ -1,10 +1,12 @@
 const Anthropic = require('@anthropic-ai/sdk');
 const config = require('./config');
+const custom = require('./ai-custom');
 
 const MODEL = config.ai.model;
 const SYSTEM = 'You are a helpful assistant. Reply in the same language the user writes in.';
 
-const client = config.ai.apiKey ? new Anthropic({ apiKey: config.ai.apiKey }) : null;
+const client =
+    config.ai.provider === 'anthropic' ? new Anthropic({ apiKey: config.ai.apiKey }) : null;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function mockText(messages) {
@@ -27,6 +29,7 @@ async function* mockStream(messages, signal) {
 
 // messages: [{ role: 'user' | 'assistant', content: string }]
 async function askAI(messages) {
+    if (config.ai.provider === 'custom') return custom.askCustom(messages);
     if (!client) return mockAI(messages);
 
     const response = await client.messages.create({
@@ -44,6 +47,11 @@ async function askAI(messages) {
 
 // Yields text pieces as they arrive
 async function* streamAI(messages, signal) {
+    if (config.ai.provider === 'custom') {
+        yield* custom.streamCustom(messages, signal);
+        return;
+    }
+
     if (!client) {
         yield* mockStream(messages, signal);
         return;
