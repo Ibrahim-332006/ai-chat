@@ -33,6 +33,7 @@ async function askCustom(messages, signal, instructions = '') {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'ngrok-skip-browser-warning': 'true', // free ngrok tunnels may show a warning page
                 ...(customApiKey ? { Authorization: `Bearer ${customApiKey}` } : {}),
             },
             body: JSON.stringify(buildBody(messages, instructions)),
