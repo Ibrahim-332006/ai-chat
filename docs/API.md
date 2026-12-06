@@ -209,6 +209,12 @@ The server also sends a comment line (`: ping`) every 15 seconds to keep the con
 
 **Saving rules:** the exchange (user message and reply) is saved only when the stream finishes with `done`. If the stream fails, or the client closes the connection (for example, a Stop button calling `AbortController.abort()`), nothing is saved. The client should then remove the unfinished messages from the screen.
 
+### `POST /api/conversations/:id/regenerate/stream`
+
+Answers the last user message again, streamed with the same events as the endpoint above. The conversation must end with a user message and its reply (`409 nothing to regenerate` otherwise).
+
+Send an empty body (`{}`) to regenerate the reply, or `{ "message": "new text" }` to edit the last user message first. The old exchange is replaced only when the new reply is complete (`done`). If the stream fails or the client stops it, the conversation stays as it was.
+
 ## Legacy endpoints
 
 These need a token, take a single message with no history and do not save anything. Prefer the conversation endpoints.

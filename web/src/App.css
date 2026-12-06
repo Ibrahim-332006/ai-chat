@@ -282,3 +282,34 @@
     max-width: 90%;
   }
 }
+
+.message .actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.message .actions .copy {
+  display: inline-block;
+  margin-top: 0;
+}
+
+.editing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 16px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #8883;
+  font-size: 0.9em;
+}
+
+.editing button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

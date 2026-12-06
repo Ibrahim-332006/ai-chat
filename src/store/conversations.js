@@ -25,6 +25,10 @@ const insertMessage = db.prepare(
 );
 const touchConversation = db.prepare('UPDATE conversations SET updated_at = ? WHERE id = ?');
 const setTitle = db.prepare('UPDATE conversations SET title = ? WHERE id = ?');
+const lastTwoMessages = db.prepare(
+    'SELECT id, role, content FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 2'
+);
+const updateMessage = db.prepare('UPDATE messages SET content = ?, created_at = ? WHERE id = ?');
 const renameStmt = db.prepare('UPDATE conversations SET title = ? WHERE id = ? AND user_id = ?');
 // Every function takes the owner's id. A conversation of another user looks like it does not exist.
 
@@ -90,4 +94,32 @@ function rename(id, userId, title) {
     return renameStmt.run(title, id, userId).changes > 0;
 }
 
-module.exports = { create, list, get, remove, rename, addExchange };
+// Replaces the last user message and the reply after it (regenerate or edit).
+// Returns null when the conversation does not end with a user message and its reply.
+function replaceLastExchange(id, userId, userText, assistantText) {
+    const conversation = selectConversation.get(id, userId);
+    if (!conversation) return null;
+
+    const [assistant, user] = lastTwoMessages.all(id);
+    if (assistant?.role !== 'assistant' || user?.role !== 'user') return null;
+
+    const now = new Date().toISOString();
+    db.exec('BEGIN');
+    try {
+        // The title follows the first message, unless the user renamed the conversation
+        const onlyExchange = countMessages.get(id).n === 2;
+        if (onlyExchange && conversation.title === user.content.slice(0, 40)) {
+            setTitle.run(userText.slice(0, 40), id);
+        }
+        updateMessage.run(userText, now, user.id);
+        updateMessage.run(assistantText, now, assistant.id);
+        touchConversation.run(now, id);
+        db.exec('COMMIT');
+    } catch (err) {
+        db.exec('ROLLBACK');
+        throw err;
+    }
+    return get(id, userId);
+}
+
+module.exports = { create, list, get, remove, rename, addExchange, replaceLastExchange };

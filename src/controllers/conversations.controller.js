@@ -87,6 +87,39 @@ async function postMessageStream(req, res) {
     }
 }
 
+// Answers the last user message again. With a `message` in the body, that message is
+// edited first. The old exchange is only replaced when the new reply is complete.
+async function regenerateStream(req, res) {
+    const conversation = findOr404(req.params.id, req.user.id);
+    const { messages } = conversation;
+    const last = messages.at(-1);
+    const previous = messages.at(-2);
+    if (last?.role !== 'assistant' || previous?.role !== 'user') {
+        throw new HttpError(409, 'nothing to regenerate');
+    }
+
+    const message = req.body?.message === undefined ? previous.content : parseMessage(req.body);
+    const context = buildContext({ ...conversation, messages: messages.slice(0, -2) }, message);
+    const instructions = users.getInstructions(req.user.id);
+    const sse = openSse(res);
+
+    try {
+        let full = '';
+        for await (const text of streamAI(context, sse.signal, { instructions })) {
+            full += text;
+            sse.send('text', { text });
+        }
+        // The client stopped the reply: keep the old exchange
+        if (sse.signal.aborted) return;
+        store.replaceLastExchange(conversation.id, req.user.id, message, full);
+        sse.send('done', {});
+    } catch (err) {
+        sse.sendError(err);
+    } finally {
+        sse.close();
+    }
+}
+
 module.exports = {
     createConversation,
     listConversations,
@@ -95,4 +128,5 @@ module.exports = {
     renameConversation,
     postMessage,
     postMessageStream,
+    regenerateStream,
 };
