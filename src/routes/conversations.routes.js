@@ -12,6 +12,7 @@ router.get('/:id', c.getConversation);
 router.delete('/:id', c.deleteConversation);
 router.patch('/:id', c.renameConversation);
 router.post('/:id/messages', c.postMessage);
+router.post('/:id/regenerate/stream', c.regenerateStream);
 router.post('/:id/messages/stream', c.postMessageStream);
 
 module.exports = router;

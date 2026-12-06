@@ -78,6 +78,11 @@ export async function logout() {
   }
 }
 
+export const getMe = async () => (await request('/api/auth/me')).user
+
+export const saveInstructions = async (instructions) =>
+  (await request('/api/auth/me', { method: 'PATCH', body: { instructions } })).user
+
 export const createConversation = () => request('/api/conversations', { method: 'POST' })
 
 export const listConversations = async () => (await request('/api/conversations')).conversations
@@ -88,19 +93,20 @@ export const deleteConversation = (id) => request(`/api/conversations/${id}`, { 
 
 export const renameConversation = (id, title) =>
   request(`/api/conversations/${id}`, { method: 'PATCH', body: { title } })
-// Sends a message and reads the SSE stream. Calls onText for each piece.
-export async function sendMessageStream(id, message, onText, signal) {
-  const res = await fetch(`/api/conversations/${id}/messages/stream`, {
+
+// POSTs to a streaming endpoint and reads the SSE stream. Calls onText for each piece.
+async function readStream(path, body, onText, signal) {
+  const res = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
-    body: JSON.stringify({ message }),
+    body: JSON.stringify(body),
     signal,
   })
 
   if (!res.ok) {
     handleUnauthorized(res)
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.error || `Request failed (${res.status})`)
+    const data = await res.json().catch(() => ({}))
+    throw new Error(data.error || `Request failed (${res.status})`)
   }
 
   const reader = res.body.getReader()
@@ -130,3 +136,15 @@ export async function sendMessageStream(id, message, onText, signal) {
     }
   }
 }
+
+export const sendMessageStream = (id, message, onText, signal) =>
+  readStream(`/api/conversations/${id}/messages/stream`, { message }, onText, signal)
+
+// Answers the last message again. With `message`, that message is edited first.
+export const regenerateStream = (id, message, onText, signal) =>
+  readStream(
+    `/api/conversations/${id}/regenerate/stream`,
+    message === undefined ? {} : { message },
+    onText,
+    signal,
+  )

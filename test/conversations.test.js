@@ -222,3 +222,71 @@ describe('PATCH /api/conversations/:id', () => {
         assert.strictEqual(res.status, 404);
     });
 });
+
+describe('POST /api/conversations/:id/regenerate/stream', () => {
+    function regenerate(id, body, headers = auth) {
+        return request(app)
+            .post(`/api/conversations/${id}/regenerate/stream`)
+            .set(headers)
+            .send(body)
+            .buffer(true)
+            .parse((response, callback) => {
+                let data = '';
+                response.setEncoding('utf8');
+                response.on('data', (chunk) => (data += chunk));
+                response.on('end', () => callback(null, data));
+            });
+    }
+
+    async function conversationWith(message) {
+        const conv = await createConversation();
+        await request(app)
+            .post(`/api/conversations/${conv.id}/messages`)
+            .set(auth)
+            .send({ message });
+        return conv.id;
+    }
+
+    test('answers the last message again and keeps two messages', async () => {
+        const id = await conversationWith('hello');
+        const res = await regenerate(id, {});
+        assert.strictEqual(res.status, 200);
+        assert.match(res.body, /event: done/);
+
+        const saved = await request(app).get(`/api/conversations/${id}`).set(auth);
+        assert.strictEqual(saved.body.messages.length, 2);
+        assert.strictEqual(saved.body.messages[0].content, 'hello');
+        assert.match(saved.body.messages[1].content, /You said: "hello"/);
+    });
+
+    test('edits the last user message and replaces the reply', async () => {
+        const id = await conversationWith('first');
+        const res = await regenerate(id, { message: 'edited' });
+        assert.match(res.body, /event: done/);
+
+        const saved = await request(app).get(`/api/conversations/${id}`).set(auth);
+        assert.strictEqual(saved.body.messages.length, 2);
+        assert.strictEqual(saved.body.messages[0].content, 'edited');
+        assert.match(saved.body.messages[1].content, /You said: "edited"/);
+        assert.strictEqual(saved.body.title, 'edited');
+    });
+
+    test('returns 409 when there is nothing to regenerate', async () => {
+        const conv = await createConversation();
+        const res = await regenerate(conv.id, {});
+        assert.strictEqual(res.status, 409);
+    });
+
+    test('returns 400 for an empty edited message', async () => {
+        const id = await conversationWith('hello');
+        const res = await regenerate(id, { message: '' });
+        assert.strictEqual(res.status, 400);
+    });
+
+    test('another user gets 404', async () => {
+        const other = bearer((await registerUser(app)).token);
+        const id = await conversationWith('hello');
+        const res = await regenerate(id, {}, other);
+        assert.strictEqual(res.status, 404);
+    });
+});

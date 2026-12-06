@@ -5,10 +5,12 @@ import {
     deleteConversation,
     getConversation,
     listConversations,
+    regenerateStream,
     renameConversation,
     sendMessageStream,
 } from './api';
 import './App.css';
+import Settings from './Settings';
 
 export default function App({ onLogout }) {
     const [conversations, setConversations] = useState([]);
@@ -19,10 +21,19 @@ export default function App({ onLogout }) {
     const [error, setError] = useState('');
     const [editingId, setEditingId] = useState(null);
     const [editTitle, setEditTitle] = useState('');
+    const [editingMessage, setEditingMessage] = useState(false);
     const [copiedIndex, setCopiedIndex] = useState(null);
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [settingsOpen, setSettingsOpen] = useState(false);
     const abortRef = useRef(null);
     const bottomRef = useRef(null);
+
+    // The conversation ends with a user message and its reply: it can be regenerated or edited
+    const canRegenerate =
+        !sending &&
+        messages.length >= 2 &&
+        messages.at(-1).role === 'assistant' &&
+        messages.at(-2).role === 'user';
 
     async function refreshList() {
         setConversations(await listConversations());
@@ -49,6 +60,7 @@ export default function App({ onLogout }) {
     async function openConversation(id) {
         abortRef.current?.abort();
         setError('');
+        setEditingMessage(false);
         setActiveId(id);
         setSidebarOpen(false);
         try {
@@ -62,6 +74,7 @@ export default function App({ onLogout }) {
     async function newConversation() {
         abortRef.current?.abort();
         setError('');
+        setEditingMessage(false);
         setSidebarOpen(false);
         try {
             const conv = await createConversation();
@@ -78,6 +91,7 @@ export default function App({ onLogout }) {
             await deleteConversation(id);
             if (id === activeId) {
                 abortRef.current?.abort();
+                setEditingMessage(false);
                 setActiveId(null);
                 setMessages([]);
             }
@@ -120,10 +134,87 @@ export default function App({ onLogout }) {
         abortRef.current?.abort();
     }
 
+    function appendToLast(piece) {
+        setMessages((prev) => {
+            const next = [...prev];
+            const last = next[next.length - 1];
+            next[next.length - 1] = { ...last, content: last.content + piece };
+            return next;
+        });
+    }
+
+    // Runs one streamed reply. `begin` shows the new messages; `rollback` puts the screen
+    // back when the reply fails or is stopped (the server saves nothing in that case).
+    async function runReply(streamFn, { begin, rollback }) {
+        setSending(true);
+        begin();
+
+        const controller = new AbortController();
+        abortRef.current = controller;
+
+        try {
+            await streamFn(controller.signal, appendToLast);
+        } catch (err) {
+            if (err.name === 'AbortError') {
+                // Only roll back when this reply was stopped, not when another chat was opened
+                if (abortRef.current === controller) rollback();
+            } else {
+                setError(err.message);
+                rollback();
+            }
+        } finally {
+            setSending(false);
+            refreshList().catch(() => {});
+        }
+    }
+
+    function startEdit() {
+        setEditingMessage(true);
+        setInput(messages.at(-2).content);
+    }
+
+    function cancelEdit() {
+        setEditingMessage(false);
+        setInput('');
+    }
+
+    // editedText is undefined for a plain regenerate
+    async function regenerate(editedText) {
+        if (sending || !activeId || !canRegenerate) return;
+        const id = activeId;
+        const previous = messages;
+        const text = editedText ?? previous.at(-2).content;
+
+        setError('');
+        setEditingMessage(false);
+        setInput('');
+
+        await runReply((signal, onText) => regenerateStream(id, editedText, onText, signal), {
+            begin: () =>
+                setMessages([
+                    ...previous.slice(0, -2),
+                    { role: 'user', content: text },
+                    { role: 'assistant', content: '' },
+                ]),
+            rollback: () => {
+                setMessages(previous);
+                if (editedText !== undefined) {
+                    setEditingMessage(true);
+                    setInput(editedText);
+                }
+            },
+        });
+    }
+
     async function send(e) {
         e.preventDefault();
         const text = input.trim();
         if (!text || sending) return;
+
+        if (editingMessage) {
+            await regenerate(text);
+            return;
+        }
 
         let id = activeId;
         setError('');
@@ -139,46 +230,18 @@ export default function App({ onLogout }) {
         }
 
         setInput('');
-        setSending(true);
-        setMessages((prev) => [
-            ...prev,
-            { role: 'user', content: text },
-            { role: 'assistant', content: '' },
-        ]);
-
-        const controller = new AbortController();
-        abortRef.current = controller;
-
-        try {
-            await sendMessageStream(
-                id,
-                text,
-                (piece) =>
-                    setMessages((prev) => {
-                        const next = [...prev];
-                        const last = next[next.length - 1];
-                        next[next.length - 1] = { ...last, content: last.content + piece };
-                        return next;
-                    }),
-                controller.signal
-            );
-        } catch (err) {
-            // Nothing is saved on the server (error or stop), so drop the unfinished exchange
-            if (err.name === 'AbortError') {
-                // Only restore when this send was stopped, not when another chat was opened
-                if (abortRef.current === controller) {
-                    setMessages((prev) => prev.slice(0, -2));
-                    setInput(text);
-                }
-            } else {
-                setError(err.message);
+        await runReply((signal, onText) => sendMessageStream(id, text, onText, signal), {
+            begin: () =>
+                setMessages((prev) => [
+                    ...prev,
+                    { role: 'user', content: text },
+                    { role: 'assistant', content: '' },
+                ]),
+            rollback: () => {
                 setMessages((prev) => prev.slice(0, -2));
                 setInput(text);
-            }
-        } finally {
-            setSending(false);
-            refreshList().catch(() => {});
-        }
+            },
+        });
     }
 
     return (
@@ -234,10 +297,15 @@ export default function App({ onLogout }) {
                         </li>
                     ))}
                 </ul>
-                <button className="new-chat logout" onClick={onLogout}>
+                <button className="new-chat logout" onClick={() => setSettingsOpen(true)}>
+                    Custom instructions
+                </button>
+                <button className="new-chat" onClick={onLogout}>
                     Log out
                 </button>
             </aside>
+
+            {settingsOpen && <Settings onClose={() => setSettingsOpen(false)} />}
 
             <main className="chat">
                 <header className="topbar">
@@ -256,6 +324,8 @@ export default function App({ onLogout }) {
                     )}
                     {messages.map((m, i) => {
                         const streaming = sending && i === messages.length - 1;
+                        const isLastReply = canRegenerate && i === messages.length - 1;
+                        const isLastQuestion = canRegenerate && i === messages.length - 2;
                         return (
                             <div key={i} className={`message ${m.role}`} dir="auto">
                                 {m.content ? (
@@ -270,13 +340,31 @@ export default function App({ onLogout }) {
                                     ''
                                 )}
                                 {m.role === 'assistant' && m.content && !streaming && (
-                                    <button
-                                        className="copy"
-                                        type="button"
-                                        onClick={() => copyReply(m.content, i)}
-                                    >
-                                        {copiedIndex === i ? 'Copied' : 'Copy'}
-                                    </button>
+                                    <div className="actions">
+                                        <button
+                                            className="copy"
+                                            type="button"
+                                            onClick={() => copyReply(m.content, i)}
+                                        >
+                                            {copiedIndex === i ? 'Copied' : 'Copy'}
+                                        </button>
+                                        {isLastReply && (
+                                            <button
+                                                className="copy"
+                                                type="button"
+                                                onClick={() => regenerate()}
+                                            >
+                                                Regenerate
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                                {isLastQuestion && !editingMessage && (
+                                    <div className="actions">
+                                        <button className="copy" type="button" onClick={startEdit}>
+                                            Edit
+                                        </button>
+                                    </div>
                                 )}
                             </div>
                         );
@@ -285,6 +373,15 @@ export default function App({ onLogout }) {
                 </div>
 
                 {error && <div className="error">{error}</div>}
+
+                {editingMessage && (
+                    <div className="editing">
+                        <span>Editing your last message</span>
+                        <button type="button" onClick={cancelEdit}>
+                            Cancel
+                        </button>
+                    </div>
+                )}
 
                 <form className="composer" onSubmit={send}>
                     <input

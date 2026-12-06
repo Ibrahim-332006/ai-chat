@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { sendMessageStream } from './api'
-
+import { regenerateStream, sendMessageStream } from './api'
 const encoder = new TextEncoder()
 
 // Builds a fetch Response whose body streams the given chunks
@@ -107,5 +106,22 @@ describe('sendMessageStream', () => {
     controller.abort()
 
     await expect(promise).rejects.toMatchObject({ name: 'AbortError' })
+  })
+})
+
+describe('regenerateStream', () => {
+  it('sends an empty body to regenerate, and the message to edit', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(async () => streamResponse(['event: done\ndata: {}\n\n']))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await regenerateStream('abc', undefined, vi.fn())
+    await regenerateStream('abc', 'new text', vi.fn())
+
+    const [firstUrl, firstOptions] = fetchMock.mock.calls[0]
+    expect(firstUrl).toBe('/api/conversations/abc/regenerate/stream')
+    expect(firstOptions.body).toBe('{}')
+    expect(fetchMock.mock.calls[1][1].body).toBe('{"message":"new text"}')
   })
 })
