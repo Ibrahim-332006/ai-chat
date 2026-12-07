@@ -29,7 +29,7 @@ cp .env.example .env
 ## Run
 
 | Command          | What it does                              |
-| ---------------- | ----------------------------------------- |
+| ---------------- | ------------------------------------------ |
 | `npm run chat`   | Terminal CLI chat                         |
 | `npm start`      | HTTP server on http://localhost:3000      |
 | `npm run dev`    | HTTP server with auto-reload (watch mode) |
@@ -50,71 +50,61 @@ npm run dev
 Then open http://localhost:5173. The dev server proxies `/api` to the backend on port 3000, so start the backend first with `npm start` (from the project root).
 
 | Command (inside `web/`) | What it does                  |
-| ----------------------- | ----------------------------- |
-| `npm run dev`           | Dev server on port 5173       |
-| `npm run build`         | Production build into `dist/` |
-| `npm run lint`          | Run ESLint on the frontend    |
+| ------------------------ | ------------------------------ |
+| `npm run dev`            | Dev server on port 5173       |
+| `npm run build`          | Production build into `dist/` |
+| `npm run lint`           | Run ESLint on the frontend    |
 
 For the API contract (endpoints, errors, SSE events), see [docs/API.md](docs/API.md).
 
 ## API Endpoints
 
-### `GET /api/health`
+Full reference (auth, conversations, messages, streaming, errors) is in [docs/API.md](docs/API.md).
+
+Quick check:
 
 ```bash
 curl http://localhost:3000/api/health
 # → {"status":"ok"}
 ```
 
-### `POST /api/chat`
-
-```bash
-curl -X POST http://localhost:3000/api/chat \
-  -H "Content-Type: application/json" \
-  -d '{"message":"hello"}'
-# → {"reply": "Hi! How can I help you?"}
-```
-
-### `POST /api/chat/stream`
-
-Server-Sent Events (SSE). Sends `text`, `done`, and `error` events.
-
-```bash
-curl -N -X POST http://localhost:3000/api/chat/stream \
-  -H "Content-Type: application/json" \
-  -d '{"message":"hello"}'
-```
-
-**Validation (both endpoints):**
-
-- `message` is required
-- Max length: 2000 characters
-
-**Rate limit:** 30 requests/min per IP (configurable via `RATE_LIMIT_PER_MIN`).
-
 ## Project Structure
 
 ```
 src/
-├── index.js              # CLI entry point
-├── server.js             # HTTP server entry point (+ graceful shutdown)
-├── app.js                # Express app (security, logging, routes)
-├── ai.js                 # AI provider (Anthropic + mock fallback)
-├── storage.js            # CLI conversation persistence (JSON)
+├── index.js                        # CLI entry point (npm run chat)
+├── server.js                       # HTTP server entry point (+ graceful shutdown)
+├── app.js                          # Express app (security, logging, routes)
+├── config.js                       # Environment variable validation
+├── db.js                           # SQLite schema and migrations (node:sqlite)
+├── auth.js                         # Password hashing and session tokens
+├── ai.js                           # AI provider (Anthropic + mock fallback)
+├── ai-custom.js                    # Custom AI adapter (fetch-based, e.g. ngrok)
+├── logger.js                       # JSON structured logging
+├── storage.js                      # CLI conversation persistence (JSON)
 ├── routes/
-│   └── chat.routes.js
+│   ├── auth.routes.js
+│   └── conversations.routes.js
 ├── controllers/
-│   └── chat.controller.js
+│   ├── auth.controller.js
+│   ├── conversations.controller.js
+│   └── shared.js                   # Shared message validation + SSE helper
+├── store/
+│   ├── users.js
+│   └── conversations.js
 └── middleware/
-    └── errors.js         # Centralized error handling
-data/                     # Runtime data (gitignored)
-test/                     # node:test test files
+    ├── auth.js                     # requireAuth
+    └── errors.js                   # Centralized error handling
+web/                                 # React + Vite frontend (see Frontend section)
+data/                                # Runtime SQLite database (gitignored)
+test/                                # node:test backend tests
+docs/API.md                         # Full API reference
 ```
 
 ## Environment Variables
 
 | Variable             | Required | Default             | Description                                   |
-| -------------------- | -------- | ------------------- | --------------------------------------------- |
+| --------------------- | -------- | -------------------- | ----------------------------------------------- |
 | `ANTHROPIC_API_KEY`  | No       | —                   | If empty, uses mock AI                        |
 | `AI_MODEL`           | No       | `claude-sonnet-5-5` | Anthropic model name                          |
 | `PORT`               | No       | `3000`              | HTTP server port                              |
@@ -129,7 +119,7 @@ test/                     # node:test test files
 - [x] **Phase 3**: Streaming (SSE)
 - [x] **Phase 4**: Database (SQLite via `node:sqlite`, users/sessions/conversations/messages)
 - [x] **Phase 5**: Auth (scrypt password hashing, random session tokens stored hashed — not JWT)
-- [ ] **Phase 6**: Quality (tests, lint, logging) — backend and `web/api.js` covered; UI components (`App.jsx`, `Auth.jsx`, `Settings.jsx`) still untested
+- [x] **Phase 6**: Quality (tests, lint, logging) — backend (46 tests) and frontend (`api.js`, `App.jsx`, `Auth.jsx`, `Settings.jsx`, 23 tests) all covered
 - [ ] **Phase 7**: DevOps (CI, Docker, deploy)
 - [ ] **Phase 8**: Advanced features
 

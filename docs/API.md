@@ -215,13 +215,6 @@ Answers the last user message again, streamed with the same events as the endpoi
 
 Send an empty body (`{}`) to regenerate the reply, or `{ "message": "new text" }` to edit the last user message first. The old exchange is replaced only when the new reply is complete (`done`). If the stream fails or the client stops it, the conversation stays as it was.
 
-## Legacy endpoints
-
-These need a token, take a single message with no history and do not save anything. Prefer the conversation endpoints.
-
-- `POST /api/chat`: body `{ "message": "..." }`, response `{ "reply": "..." }`.
-- `POST /api/chat/stream`: same SSE events as above.
-
 ## Frontend notes
 
 - The browser `EventSource` only supports `GET` and cannot send an `Authorization` header, so it cannot be used here. Use `fetch` with `POST` and read `response.body` with a reader, splitting events on a blank line (`\n\n`).
