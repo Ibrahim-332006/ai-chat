@@ -373,10 +373,15 @@ export default function App({ onLogout }) {
                                         m.content
                                     )
                                 ) : streaming ? (
-                                    '…'
+                                    <span className="typing-dots">
+                                        <span></span>
+                                        <span></span>
+                                        <span></span>
+                                    </span>
                                 ) : (
                                     ''
                                 )}
+
                                 {m.role === 'assistant' && m.content && !streaming && (
                                     <div className="actions">
                                         <button

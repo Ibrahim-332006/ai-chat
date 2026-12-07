@@ -55,6 +55,20 @@ describe('App', () => {
         expect(screen.queryByText('Recipe ideas')).not.toBeInTheDocument()
     })
 
+    it('clears the search when the clear button is clicked', async () => {
+        vi.spyOn(api, 'listConversations').mockResolvedValue([
+            { id: 'a', title: 'Trip to Cairo', createdAt: '', updatedAt: '', messageCount: 1 },
+            { id: 'b', title: 'Recipe ideas', createdAt: '', updatedAt: '', messageCount: 2 },
+        ])
+        const user = userEvent.setup()
+        render(<App onLogout={vi.fn()} />)
+        await screen.findByText('Trip to Cairo')
+        await user.type(screen.getByPlaceholderText(/search\s*conversations/i), 'cairo')
+        expect(screen.queryByText('Recipe ideas')).not.toBeInTheDocument()
+        await user.click(screen.getByRole('button', { name: /clear\s*search/i }))
+        expect(screen.getByText('Recipe ideas')).toBeInTheDocument()
+    })
+
     it('shows a message when the search matches nothing', async () => {
         vi.spyOn(api, 'listConversations').mockResolvedValue([
             { id: 'a', title: 'Trip to Cairo', createdAt: '', updatedAt: '', messageCount: 1 },
