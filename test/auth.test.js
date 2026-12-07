@@ -112,11 +112,9 @@ describe('session', () => {
 });
 
 describe('protected routes', () => {
-    test('conversations and chat require a token', async () => {
+    test('conversations require a token', async () => {
         assert.strictEqual((await request(app).get('/api/conversations')).status, 401);
         assert.strictEqual((await request(app).post('/api/conversations')).status, 401);
-        const chat = await request(app).post('/api/chat').send({ message: 'hi' });
-        assert.strictEqual(chat.status, 401);
     });
 
     test('health stays public', async () => {
