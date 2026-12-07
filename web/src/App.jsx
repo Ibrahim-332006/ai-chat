@@ -384,10 +384,18 @@ export default function App({ onLogout }) {
                 )}
 
                 <form className="composer" onSubmit={send}>
-                    <input
+                                       <textarea
                         value={input}
                         dir="auto"
+                        rows={1}
                         onChange={(e) => setInput(e.target.value)}
+                        onKeyDown={(e) => {
+                            // Enter sends, Shift+Enter adds a new line
+                            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                                e.preventDefault();
+                                e.currentTarget.form.requestSubmit();
+                            }
+                        }}
                         placeholder="Type a message…"
                         maxLength={2000}
                     />
