@@ -259,14 +259,32 @@ export default function App({ onLogout }) {
                 <button className="new-chat" onClick={newConversation}>
                     + New chat
                 </button>
-                <input
-                    className="search-conversations"
-                    type="search"
-                    dir="auto"
-                    placeholder="Search conversations…"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                />
+                <div className="search-wrap">
+                    <input
+                        className="search-conversations"
+                        type="search"
+                        dir="auto"
+                        placeholder="Search conversations…"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Escape' && search) {
+                                e.stopPropagation();
+                                setSearch('');
+                            }
+                        }}
+                    />
+                    {search && (
+                        <button
+                            type="button"
+                            className="search-clear"
+                            aria-label="Clear search"
+                            onClick={() => setSearch('')}
+                        >
+                            ×
+                        </button>
+                    )}
+                </div>
                 <ul>
                     {filteredConversations.map((c) => (
                         <li key={c.id} className={c.id === activeId ? 'active' : ''}>

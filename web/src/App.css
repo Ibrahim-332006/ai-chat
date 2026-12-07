@@ -181,18 +181,33 @@
   background: #0003;
 }
 
-.sidebar .icon {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: inherit;
-  opacity: 0.5;
-  padding: 4px 8px;
-}
+ .sidebar .icon {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: inherit;
+    opacity: 0.5;
+    padding: 4px 8px;
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+  }
 
-.sidebar .icon:hover {
-  opacity: 1;
-}
+  .sidebar .icon:hover,
+  .sidebar .icon:focus-visible {
+    opacity: 1;
+    background: #8883;
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    .sidebar .icon {
+      opacity: 0.75;
+    }
+  }
 
 .sidebar .rename {
   flex: 1;
@@ -332,13 +347,49 @@
   field-sizing: content;
 }
 
-.search-conversations {
-    padding: 8px 10px;
+.search-wrap {
+    position: relative;
+    display: flex;
+  }
+
+  .search-conversations {
+    flex: 1;
+    padding: 8px 32px 8px 10px;
     border-radius: 8px;
     border: 1px solid #8886;
     background: none;
     color: inherit;
     font: inherit;
+  }
+
+  [dir='rtl'] .search-conversations {
+    padding: 8px 10px 8px 32px;
+  }
+
+  .search-clear {
+    position: absolute;
+    inset-inline-end: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    min-width: 32px;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    border-radius: 6px;
+    color: inherit;
+    opacity: 0.5;
+    cursor: pointer;
+    font-size: 1.1em;
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+  }
+
+  .search-clear:hover,
+  .search-clear:focus-visible {
+    opacity: 1;
+    background: #8883;
   }
 
   .empty-search {
