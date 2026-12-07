@@ -25,10 +25,16 @@ export default function App({ onLogout }) {
     const [copiedIndex, setCopiedIndex] = useState(null);
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const [search, setSearch] = useState('');
     const abortRef = useRef(null);
     const bottomRef = useRef(null);
 
     // The conversation ends with a user message and its reply: it can be regenerated or edited
+    const filteredConversations = search.trim()
+        ? conversations.filter((c) =>
+  c.title.toLowerCase().includes(search.trim().toLowerCase()))
+        : conversations;
+
     const canRegenerate =
         !sending &&
         messages.length >= 2 &&
@@ -252,8 +258,16 @@ export default function App({ onLogout }) {
                 <button className="new-chat" onClick={newConversation}>
                     + New chat
                 </button>
+                <input
+                    className="search-conversations"
+                    type="search"
+                    dir="auto"
+                    placeholder="Search conversations…"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                />
                 <ul>
-                    {conversations.map((c) => (
+                    {filteredConversations.map((c) => (
                         <li key={c.id} className={c.id === activeId ? 'active' : ''}>
                             {editingId === c.id ? (
                                 <form className="rename" onSubmit={saveTitle}>
