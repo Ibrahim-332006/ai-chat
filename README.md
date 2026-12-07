@@ -127,9 +127,9 @@ test/                     # node:test test files
 - [x] **Phase 1**: Node basics (CLI chat)
 - [x] **Phase 2**: Express API
 - [x] **Phase 3**: Streaming (SSE)
-- [ ] **Phase 4**: Database
-- [ ] **Phase 5**: Auth (bcrypt, JWT) — partial: security middleware done
-- [ ] **Phase 6**: Quality (tests, lint, logging)
+- [x] **Phase 4**: Database (SQLite via `node:sqlite`, users/sessions/conversations/messages)
+- [x] **Phase 5**: Auth (scrypt password hashing, random session tokens stored hashed — not JWT)
+- [ ] **Phase 6**: Quality (tests, lint, logging) — backend and `web/api.js` covered; UI components (`App.jsx`, `Auth.jsx`, `Settings.jsx`) still untested
 - [ ] **Phase 7**: DevOps (CI, Docker, deploy)
 - [ ] **Phase 8**: Advanced features
 

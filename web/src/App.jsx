@@ -384,7 +384,7 @@ export default function App({ onLogout }) {
                 )}
 
                 <form className="composer" onSubmit={send}>
-                                       <textarea
+                            <textarea
                         value={input}
                         dir="auto"
                         rows={1}
