@@ -32,7 +32,7 @@ export default function App({ onLogout }) {
     // The conversation ends with a user message and its reply: it can be regenerated or edited
     const filteredConversations = search.trim()
         ? conversations.filter((c) =>
-  c.title.toLowerCase().includes(search.trim().toLowerCase()))
+            c.title.toLowerCase().includes(search.trim().toLowerCase()))
         : conversations;
 
     const canRegenerate =
@@ -93,6 +93,7 @@ export default function App({ onLogout }) {
     }
 
     async function removeConversation(id) {
+        if (!window.confirm('Delete this conversation? This cannot be undone.')) return;
         try {
             await deleteConversation(id);
             if (id === activeId) {
@@ -170,7 +171,7 @@ export default function App({ onLogout }) {
             }
         } finally {
             setSending(false);
-            refreshList().catch(() => {});
+            refreshList().catch(() => { });
         }
     }
 
@@ -310,6 +311,11 @@ export default function App({ onLogout }) {
                             )}
                         </li>
                     ))}
+
+                    {filteredConversations.length === 0 && search.trim() && (
+                        <li className="empty-search">No conversations match "{search}"</li>
+                    )}
+
                 </ul>
                 <button className="new-chat logout" onClick={() => setSettingsOpen(true)}>
                     Custom instructions
@@ -398,7 +404,7 @@ export default function App({ onLogout }) {
                 )}
 
                 <form className="composer" onSubmit={send}>
-                            <textarea
+                    <textarea
                         value={input}
                         dir="auto"
                         rows={1}

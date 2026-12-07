@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import Auth from './Auth'
 import * as api from './api'
 
+Element.prototype.scrollIntoView = vi.fn()
+
 afterEach(() => {
     cleanup()
     vi.restoreAllMocks()
