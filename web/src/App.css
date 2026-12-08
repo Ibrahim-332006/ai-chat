@@ -621,3 +621,64 @@
     letter-spacing: 0.18em;
   }
 }
+
+/* ---------- IBO: sidebar footer ---------- */
+/* Only the conversation list scrolls, so the brand, search and footer stay in place */
+.conversation-groups {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* A little room so focus outlines are not cut off by the scroll area */
+  padding: 2px;
+  margin: -2px;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.account-email {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-button {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-muted);
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.settings-button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.sidebar-logout {
+  grid-column: 1 / -1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-button {
+    transition: none;
+  }
+}

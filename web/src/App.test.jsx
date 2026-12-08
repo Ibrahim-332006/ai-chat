@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import * as api from './api'
 
@@ -11,6 +11,10 @@ Element.prototype.scrollIntoView = vi.fn()
 afterEach(() => {
     cleanup()
     vi.restoreAllMocks()
+})
+
+beforeEach(() => {
+    vi.spyOn(api, 'getMe').mockResolvedValue({ id: '1', email: 'me@x.com', instructions: '' })
 })
 
 function mockEmptyList() {
@@ -111,5 +115,28 @@ describe('App', () => {
         await user.click(screen.getByRole('button', { name: /delete conversation/i }))
 
         await waitFor(() => expect(deleteMock).toHaveBeenCalledWith('a'))
+    })
+    it('shows the account email and opens Settings from the footer', async () => {
+        mockEmptyList()
+        const user = userEvent.setup()
+        render(<App onLogout={vi.fn()} />)
+
+        expect(await screen.findByText('me@x.com')).toBeInTheDocument()
+        await user.click(screen.getByRole('button', { name: /^settings$/i }))
+
+        expect(screen.getByRole('dialog', { name: /settings/i })).toBeInTheDocument()
+        await screen.findByPlaceholderText(/answer briefly/i)
+    })
+
+    it('calls onLogout when Log out is clicked', async () => {
+        mockEmptyList()
+        const onLogout = vi.fn()
+        const user = userEvent.setup()
+        render(<App onLogout={onLogout} />)
+
+        await screen.findByText('me@x.com')
+        await user.click(screen.getByRole('button', { name: /log\s*out/i }))
+
+        expect(onLogout).toHaveBeenCalledTimes(1)
     })
 })

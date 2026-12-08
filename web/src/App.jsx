@@ -4,6 +4,7 @@ import {
     createConversation,
     deleteConversation,
     getConversation,
+    getMe,
     listConversations,
     regenerateStream,
     renameConversation,
@@ -56,6 +57,7 @@ export default function App({ onLogout }) {
     const [copiedIndex, setCopiedIndex] = useState(null);
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const [email, setEmail] = useState('');
     const [search, setSearch] = useState('');
     const abortRef = useRef(null);
     const bottomRef = useRef(null);
@@ -89,6 +91,19 @@ export default function App({ onLogout }) {
             .catch((err) => {
                 if (!cancelled) setError(err.message);
             });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    // The signed-in email for the sidebar footer (stays empty if it cannot load)
+    useEffect(() => {
+        let cancelled = false;
+        getMe()
+            .then((user) => {
+                if (!cancelled) setEmail(user?.email ?? '');
+            })
+            .catch(() => { });
         return () => {
             cancelled = true;
         };
@@ -404,12 +419,23 @@ export default function App({ onLogout }) {
                         <p className="empty-search">No conversations match "{search}"</p>
                     )}
                 </nav>
-                <button className="new-chat logout" onClick={() => setSettingsOpen(true)}>
-                    Custom instructions
-                </button>
-                <button className="new-chat" onClick={onLogout}>
-                    Log out
-                </button>
+                <footer className="sidebar-footer">
+                    <span className="account-email" dir="auto" title={email}>
+                        {email}
+                    </span>
+                    <button
+                        type="button"
+                        className="settings-button"
+                        aria-label="Settings"
+                        title="Settings"
+                        onClick={() => setSettingsOpen(true)}
+                    >
+                        ⚙
+                    </button>
+                    <button type="button" className="new-chat sidebar-logout" onClick={onLogout}>
+                        Log out
+                    </button>
+                </footer>
             </aside>
 
             {settingsOpen && <Settings onClose={() => setSettingsOpen(false)} />}
