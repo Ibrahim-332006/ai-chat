@@ -15,9 +15,15 @@ import Settings from './Settings';
 import Logo from './Logo';
 import History from './History';
 import { groupConversations } from './groups';
+import { getTheme, setTheme } from './theme';
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
-
+// "system" has no fixed answer, so ask the OS what it is showing right now
+function isDarkTheme(theme) {
+    if (theme === 'dark') return true;
+    if (theme === 'light') return false;
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+}
 export default function App({ onLogout }) {
     const [conversations, setConversations] = useState([]);
     const [activeId, setActiveId] = useState(null);
@@ -32,6 +38,7 @@ export default function App({ onLogout }) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [historyOpen, setHistoryOpen] = useState(false);
+    const [theme, setThemeChoice] = useState(getTheme);
     const [email, setEmail] = useState('');
     const [search, setSearch] = useState('');
     const abortRef = useRef(null);
@@ -176,6 +183,12 @@ export default function App({ onLogout }) {
         } catch (err) {
             setError(err.message);
         }
+    }
+
+    function toggleTheme() {
+        const next = isDarkTheme(theme) ? 'light' : 'dark';
+        setTheme(next);
+        setThemeChoice(next);
     }
 
     async function copyReply(text, index) {
@@ -425,13 +438,29 @@ export default function App({ onLogout }) {
                     >
                         ⚙
                     </button>
+                    <button
+                        type="button"
+                        className="settings-button"
+                        aria-label={isDarkTheme(theme) ? 'Switch to light theme' : 'Switch to dark theme'}
+                        title={isDarkTheme(theme) ? 'Light theme' : 'Dark theme'}
+                        onClick={toggleTheme}
+                    >
+                        {isDarkTheme(theme) ? '☀' : '☾'}
+                    </button>
                     <button type="button" className="new-chat sidebar-logout" onClick={onLogout}>
                         Log out
                     </button>
                 </footer>
             </aside>
 
-            {settingsOpen && <Settings onClose={() => setSettingsOpen(false)} />}
+            {settingsOpen && (
+                <Settings
+                    onClose={() => {
+                        setSettingsOpen(false);
+                        setThemeChoice(getTheme());
+                    }}
+                />
+            )}
             {historyOpen && (
                 <History
                     conversations={conversations}
