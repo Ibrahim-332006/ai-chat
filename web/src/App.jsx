@@ -317,8 +317,11 @@ export default function App({ onLogout }) {
 
     return (
         <div className="app">
-            {sidebarOpen && <div className="backdrop" onClick={() => setSidebarOpen(false)} />}
-
+            <div
+                className={`backdrop ${sidebarOpen ? 'open' : ''}`}
+                aria-hidden="true"
+                onClick={() => setSidebarOpen(false)}
+            />
             <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
                 <div className="brand">
                     <Logo className="brand-mark" />

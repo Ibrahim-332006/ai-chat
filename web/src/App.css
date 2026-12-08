@@ -682,3 +682,35 @@
     transition: none;
   }
 }
+
+/* ---------- IBO: sidebar motion ---------- */
+@media (max-width: 700px) {
+  .sidebar {
+    transition:
+      transform 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+      box-shadow 0.28s ease;
+  }
+
+  .sidebar.open {
+    box-shadow: var(--shadow);
+  }
+
+  .backdrop {
+    opacity: 0;
+    pointer-events: none;
+    animation: none;
+    transition: opacity 0.28s ease;
+  }
+
+  .backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .backdrop {
+    transition: none;
+  }
+}
