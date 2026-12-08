@@ -85,3 +85,77 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+
+/* ---------- IBO: settings sections ---------- */
+.settings-card h3 {
+  margin: 8px 0 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.theme-options {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.theme-options legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.theme-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.theme-choices label {
+  position: relative;
+  padding: 6px 10px;
+  border-radius: 7px;
+  text-align: center;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.theme-choices label:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.theme-choices label.selected {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* The radio stays for keyboard and screen readers, but is hidden visually */
+.theme-choices input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.theme-choices label:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-choices label {
+    transition: none;
+  }
+}

@@ -9,6 +9,8 @@ import * as api from './api'
 afterEach(() => {
     cleanup()
     vi.restoreAllMocks()
+    localStorage.clear()
+    delete document.documentElement.dataset.theme
 })
 
 describe('Settings', () => {
@@ -70,6 +72,41 @@ describe('Settings', () => {
 
         await screen.findByPlaceholderText(/answer briefly/i)
         await user.click(screen.getByRole('button', { name: /cancel/i }))
+
+        expect(onClose).toHaveBeenCalledTimes(1)
+    })
+
+    it('is shown as a dialog named Settings', async () => {
+        vi.spyOn(api, 'getMe').mockResolvedValue({ id: '1', email: 'me@x.com', instructions: '' })
+        render(<Settings onClose={vi.fn()} />)
+
+        await screen.findByPlaceholderText(/answer briefly/i)
+        expect(screen.getByRole('dialog', { name: /settings/i })).toBeInTheDocument()
+    })
+
+    it('applies and saves the chosen theme right away', async () => {
+        vi.spyOn(api, 'getMe').mockResolvedValue({ id: '1', email: 'me@x.com', instructions: '' })
+        const user = userEvent.setup()
+        render(<Settings onClose={vi.fn()} />)
+
+        await screen.findByPlaceholderText(/answer briefly/i)
+        expect(screen.getByRole('radio', { name: /system/i })).toBeChecked()
+
+        await user.click(screen.getByText('Dark'))
+
+        expect(screen.getByRole('radio', { name: /dark/i })).toBeChecked()
+        expect(document.documentElement.dataset.theme).toBe('dark')
+        expect(localStorage.getItem('ibo-theme')).toBe('dark')
+    })
+
+    it('calls onClose when Escape is pressed', async () => {
+        vi.spyOn(api, 'getMe').mockResolvedValue({ id: '1', email: 'me@x.com', instructions: '' })
+        const onClose = vi.fn()
+        const user = userEvent.setup()
+        render(<Settings onClose={onClose} />)
+
+        await screen.findByPlaceholderText(/answer briefly/i)
+        await user.keyboard('{Escape}')
 
         expect(onClose).toHaveBeenCalledTimes(1)
     })
