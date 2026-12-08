@@ -22,22 +22,22 @@
 .auth-card input {
   padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid #8886;
-  background: none;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
   color: inherit;
   font: inherit;
 }
 
 .auth-card small {
-  opacity: 0.6;
+  color: var(--text-muted);
 }
 
 .auth-card button[type='submit'] {
   padding: 10px;
   border-radius: 8px;
   border: none;
-  background: #4f6ef7;
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
   cursor: pointer;
 }
 
@@ -61,4 +61,22 @@
 
 .logout {
   margin-top: auto;
+}
+
+.auth-card button[type='submit']:not(:disabled):hover {
+  background: var(--accent-hover);
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-weight: 650;
+  font-size: 1.25rem;
+  letter-spacing: 0.18em;
+}
+
+.auth-brand img {
+  border-radius: 10px;
 }

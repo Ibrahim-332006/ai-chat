@@ -33,6 +33,10 @@ export default function Auth({ onAuth }) {
   return (
     <div className="auth">
       <form className="auth-card" onSubmit={submit}>
+        <div className="auth-brand">
+          <img src="/ibo.svg" alt="" width="40" height="40" />
+          <span>IBO</span>
+        </div>
         <h1>{isLogin ? 'Log in' : 'Create account'}</h1>
 
         <input

@@ -309,6 +309,10 @@ export default function App({ onLogout }) {
 
             <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
                 <button className="new-chat" onClick={newConversation}>
+                    <div className="brand">
+                        <img className="brand-mark" src="/ibo.svg" alt="" />
+                        <span className="brand-name">IBO</span>
+                    </div>
                     + New chat
                 </button>
                 <div className="search-wrap">
@@ -419,6 +423,7 @@ export default function App({ onLogout }) {
                     >
                         ☰
                     </button>
+                    <span className="topbar-brand">IBO</span>
                 </header>
 
                 <div className="messages">
