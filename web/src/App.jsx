@@ -12,6 +12,37 @@ import {
 import './App.css';
 import Settings from './Settings';
 
+const GROUPS = ['Today', 'Yesterday', 'Previous 7 days', 'Previous 30 days', 'Older'];
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
+
+// Puts a conversation in a group by its last update, using the user's local calendar days
+function groupLabel(dateString, now) {
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return 'Older';
+
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    // Math.round, not floor: a day can be 23 or 25 hours long around daylight saving changes
+    const daysAgo = Math.round((today - day) / (24 * 60 * 60 * 1000));
+
+    if (daysAgo <= 0) return 'Today';
+    if (daysAgo === 1) return 'Yesterday';
+    if (daysAgo <= 7) return 'Previous 7 days';
+    if (daysAgo <= 30) return 'Previous 30 days';
+    return 'Older';
+}
+
+// The list comes from the API already sorted by updatedAt (newest first), so each group keeps that order
+function groupConversations(list, now = new Date()) {
+    const groups = new Map(GROUPS.map((label) => [label, []]));
+    for (const conversation of list) {
+        groups.get(groupLabel(conversation.updatedAt, now)).push(conversation);
+    }
+    return GROUPS.map((label) => ({ label, items: groups.get(label) })).filter(
+        (group) => group.items.length > 0,
+    );
+}
+
 export default function App({ onLogout }) {
     const [conversations, setConversations] = useState([]);
     const [activeId, setActiveId] = useState(null);
@@ -29,11 +60,15 @@ export default function App({ onLogout }) {
     const abortRef = useRef(null);
     const bottomRef = useRef(null);
 
+    const searchRef = useRef(null);
+
     // The conversation ends with a user message and its reply: it can be regenerated or edited
     const filteredConversations = search.trim()
         ? conversations.filter((c) =>
             c.title.toLowerCase().includes(search.trim().toLowerCase()))
         : conversations;
+
+    const groupedConversations = groupConversations(filteredConversations);
 
     const canRegenerate =
         !sending &&
@@ -62,6 +97,23 @@ export default function App({ onLogout }) {
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages]);
+
+    // Ctrl+K (⌘K on Mac) jumps to the conversation search
+    useEffect(() => {
+        function onKeyDown(e) {
+            // e.code also works with non-Latin keyboard layouts (e.g. Arabic)
+            const isK = e.key?.toLowerCase() === 'k' || e.code === 'KeyK';
+            if (!isK || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+
+            e.preventDefault();
+            // On mobile the sidebar is hidden, so open it first
+            if (window.matchMedia?.('(max-width: 700px)').matches) setSidebarOpen(true);
+            searchRef.current?.focus();
+            searchRef.current?.select();
+        }
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, []);
 
     async function openConversation(id) {
         abortRef.current?.abort();
@@ -261,10 +313,12 @@ export default function App({ onLogout }) {
                 </button>
                 <div className="search-wrap">
                     <input
+                        ref={searchRef}
                         className="search-conversations"
                         type="search"
                         dir="auto"
                         placeholder="Search conversations…"
+                        aria-keyshortcuts="Control+K Meta+K"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         onKeyDown={(e) => {
@@ -274,7 +328,7 @@ export default function App({ onLogout }) {
                             }
                         }}
                     />
-                    {search && (
+                    {search ? (
                         <button
                             type="button"
                             className="search-clear"
@@ -283,58 +337,69 @@ export default function App({ onLogout }) {
                         >
                             ×
                         </button>
+                    ) : (
+                        <kbd className="search-shortcut" aria-hidden="true">
+                            {IS_MAC ? '⌘K' : 'Ctrl K'}
+                        </kbd>
                     )}
                 </div>
-                <ul>
-                    {filteredConversations.map((c) => (
-                        <li key={c.id} className={c.id === activeId ? 'active' : ''}>
-                            {editingId === c.id ? (
-                                <form className="rename" onSubmit={saveTitle}>
-                                    <input
-                                        autoFocus
-                                        dir="auto"
-                                        value={editTitle}
-                                        maxLength={100}
-                                        onChange={(e) => setEditTitle(e.target.value)}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Escape') setEditingId(null);
-                                        }}
-                                        onBlur={() => setEditingId(null)}
-                                    />
-                                </form>
-                            ) : (
-                                <>
-                                    <button
-                                        className="title"
-                                        dir="auto"
-                                        onClick={() => openConversation(c.id)}
-                                    >
-                                        {c.title}
-                                    </button>
-                                    <button
-                                        className="icon"
-                                        aria-label="Rename conversation"
-                                        onClick={() => startRename(c)}
-                                    >
-                                        ✎
-                                    </button>
-                                    <button
-                                        className="icon"
-                                        aria-label="Delete conversation"
-                                        onClick={() => removeConversation(c.id)}
-                                    >
-                                        ×
-                                    </button>
-                                </>
-                            )}
-                        </li>
+
+                <nav className="conversation-groups" aria-label="Conversations">
+                    {groupedConversations.map((group) => (
+                        <section key={group.label} className="conversation-group">
+                            <h3 className="group-label">{group.label}</h3>
+                            <ul>
+                                {group.items.map((c) => (
+                                    <li key={c.id} className={c.id === activeId ? 'active' : ''}>
+                                        {editingId === c.id ? (
+                                            <form className="rename" onSubmit={saveTitle}>
+                                                <input
+                                                    autoFocus
+                                                    dir="auto"
+                                                    value={editTitle}
+                                                    maxLength={100}
+                                                    onChange={(e) => setEditTitle(e.target.value)}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Escape') setEditingId(null);
+                                                    }}
+                                                    onBlur={() => setEditingId(null)}
+                                                />
+                                            </form>
+                                        ) : (
+                                            <>
+                                                <button
+                                                    className="title"
+                                                    dir="auto"
+                                                    onClick={() => openConversation(c.id)}
+                                                >
+                                                    {c.title}
+                                                </button>
+                                                <button
+                                                    className="icon"
+                                                    aria-label="Rename conversation"
+                                                    onClick={() => startRename(c)}
+                                                >
+                                                    ✎
+                                                </button>
+                                                <button
+                                                    className="icon"
+                                                    aria-label="Delete conversation"
+                                                    onClick={() => removeConversation(c.id)}
+                                                >
+                                                    ×
+                                                </button>
+                                            </>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
                     ))}
 
                     {filteredConversations.length === 0 && search.trim() && (
-                        <li className="empty-search">No conversations match "{search}"</li>
+                        <p className="empty-search">No conversations match "{search}"</p>
                     )}
-
-                </ul>
+                </nav>
                 <button className="new-chat logout" onClick={() => setSettingsOpen(true)}>
                     Custom instructions
                 </button>

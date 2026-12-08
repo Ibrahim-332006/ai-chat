@@ -465,5 +465,60 @@
     }
   }
 
- 
+
+
+/* ---------- IBO: conversation groups ---------- */
+.conversation-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.group-label {
+  margin: 0 0 4px;
+  padding: 0 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.conversation-groups .empty-search {
+  margin: 0;
+}
+
+/* ---------- IBO: search shortcut hint ---------- */
+.search-shortcut {
+  position: absolute;
+  inset-inline-end: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+/* Room for the hint while the box is empty (the clear button replaces it once you type) */
+.search-conversations:placeholder-shown {
+  padding-inline-end: 64px;
+}
+
+/* No physical keyboard on touch devices: hide the hint */
+@media (hover: none) and (pointer: coarse) {
+  .search-shortcut {
+    display: none;
+  }
+
+  .search-conversations:placeholder-shown {
+    padding-inline-end: 10px;
+  }
+}
+
   
