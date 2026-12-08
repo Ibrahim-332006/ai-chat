@@ -308,11 +308,11 @@ export default function App({ onLogout }) {
             {sidebarOpen && <div className="backdrop" onClick={() => setSidebarOpen(false)} />}
 
             <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
+                <div className="brand">
+                    <img className="brand-mark" src="/ibo.svg" alt="" />
+                    <span className="brand-name">IBO</span>
+                </div>
                 <button className="new-chat" onClick={newConversation}>
-                    <div className="brand">
-                        <img className="brand-mark" src="/ibo.svg" alt="" />
-                        <span className="brand-name">IBO</span>
-                    </div>
                     + New chat
                 </button>
                 <div className="search-wrap">
