@@ -12,6 +12,7 @@ import {
 } from './api';
 import './App.css';
 import Settings from './Settings';
+import Logo from './Logo';
 
 const GROUPS = ['Today', 'Yesterday', 'Previous 7 days', 'Previous 30 days', 'Older'];
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
@@ -324,7 +325,7 @@ export default function App({ onLogout }) {
 
             <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
                 <div className="brand">
-                    <img className="brand-mark" src="/ibo.svg" alt="" />
+                    <Logo className="brand-mark" />
                     <span className="brand-name">IBO</span>
                 </div>
                 <button className="new-chat" onClick={newConversation}>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { login, register } from './api'
 import './Auth.css'
+import Logo from './Logo'
 
 export default function Auth({ onAuth }) {
   const [mode, setMode] = useState('login')
@@ -34,7 +35,7 @@ export default function Auth({ onAuth }) {
     <div className="auth">
       <form className="auth-card" onSubmit={submit}>
         <div className="auth-brand">
-          <img src="/ibo.svg" alt="" width="40" height="40" />
+          <Logo size={40} />
           <span>IBO</span>
         </div>
         <h1>{isLogin ? 'Log in' : 'Create account'}</h1>
