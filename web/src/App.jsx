@@ -13,37 +13,10 @@ import {
 import './App.css';
 import Settings from './Settings';
 import Logo from './Logo';
+import History from './History';
+import { groupConversations } from './groups';
 
-const GROUPS = ['Today', 'Yesterday', 'Previous 7 days', 'Previous 30 days', 'Older'];
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
-
-// Puts a conversation in a group by its last update, using the user's local calendar days
-function groupLabel(dateString, now) {
-    const date = new Date(dateString);
-    if (Number.isNaN(date.getTime())) return 'Older';
-
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    // Math.round, not floor: a day can be 23 or 25 hours long around daylight saving changes
-    const daysAgo = Math.round((today - day) / (24 * 60 * 60 * 1000));
-
-    if (daysAgo <= 0) return 'Today';
-    if (daysAgo === 1) return 'Yesterday';
-    if (daysAgo <= 7) return 'Previous 7 days';
-    if (daysAgo <= 30) return 'Previous 30 days';
-    return 'Older';
-}
-
-// The list comes from the API already sorted by updatedAt (newest first), so each group keeps that order
-function groupConversations(list, now = new Date()) {
-    const groups = new Map(GROUPS.map((label) => [label, []]));
-    for (const conversation of list) {
-        groups.get(groupLabel(conversation.updatedAt, now)).push(conversation);
-    }
-    return GROUPS.map((label) => ({ label, items: groups.get(label) })).filter(
-        (group) => group.items.length > 0,
-    );
-}
 
 export default function App({ onLogout }) {
     const [conversations, setConversations] = useState([]);
@@ -58,6 +31,7 @@ export default function App({ onLogout }) {
     const [copiedIndex, setCopiedIndex] = useState(null);
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const [historyOpen, setHistoryOpen] = useState(false);
     const [email, setEmail] = useState('');
     const [search, setSearch] = useState('');
     const abortRef = useRef(null);
@@ -187,6 +161,15 @@ export default function App({ onLogout }) {
         const title = editTitle.trim();
         setEditingId(null);
         if (!title) return;
+        try {
+            await renameConversation(id, title);
+            await refreshList();
+        } catch (err) {
+            setError(err.message);
+        }
+    }
+
+    async function renameFromHistory(id, title) {
         try {
             await renameConversation(id, title);
             await refreshList();
@@ -331,6 +314,15 @@ export default function App({ onLogout }) {
                 <button className="new-chat" onClick={newConversation}>
                     + New chat
                 </button>
+                <button
+                    type="button"
+                    className="new-chat"
+                    aria-haspopup="dialog"
+                    onClick={() => setHistoryOpen(true)}
+                >
+                    History
+                </button>
+                <div className="search-wrap"></div>
                 <div className="search-wrap">
                     <input
                         ref={searchRef}
@@ -440,7 +432,19 @@ export default function App({ onLogout }) {
             </aside>
 
             {settingsOpen && <Settings onClose={() => setSettingsOpen(false)} />}
-
+            {historyOpen && (
+                <History
+                    conversations={conversations}
+                    activeId={activeId}
+                    onOpen={(id) => {
+                        setHistoryOpen(false);
+                        openConversation(id);
+                    }}
+                    onRename={renameFromHistory}
+                    onDelete={removeConversation}
+                    onClose={() => setHistoryOpen(false)}
+                />
+            )}
             <main className="chat">
                 <header className="topbar">
                     <button
