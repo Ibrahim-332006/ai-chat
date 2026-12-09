@@ -2,6 +2,14 @@ import { useState } from 'react'
 import { login, register } from './api'
 import './Auth.css'
 import Logo from './Logo'
+import { getTheme, setTheme } from './theme'
+
+// "system" has no fixed answer, so ask the OS what it is showing right now
+function isDarkTheme(theme) {
+  if (theme === 'dark') return true
+  if (theme === 'light') return false
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
+}
 
 export default function Auth({ onAuth }) {
   const [mode, setMode] = useState('login')
@@ -9,8 +17,11 @@ export default function Auth({ onAuth }) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [theme, setThemeChoice] = useState(getTheme)
 
   const isLogin = mode === 'login'
+  const dark = isDarkTheme(theme)
 
   async function submit(e) {
     e.preventDefault()
@@ -31,42 +42,85 @@ export default function Auth({ onAuth }) {
     setError('')
   }
 
+  function toggleTheme() {
+    const next = dark ? 'light' : 'dark'
+    setTheme(next)
+    setThemeChoice(next)
+  }
+
   return (
     <div className="auth">
+      <button
+        type="button"
+        className="auth-theme"
+        aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
+        title={dark ? 'Light theme' : 'Dark theme'}
+        onClick={toggleTheme}
+      >
+        {dark ? '☀' : '☾'}
+      </button>
+
       <form className="auth-card" onSubmit={submit}>
         <div className="auth-brand">
-          <Logo size={40} />
+          <Logo size={48} />
           <span>AxI</span>
         </div>
+        <p className="auth-tagline">Your AI chat assistant</p>
         <h1>{isLogin ? 'Log in' : 'Create account'}</h1>
 
-        <input
-          type="email"
-          placeholder="Email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          autoComplete={isLogin ? 'current-password' : 'new-password'}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          minLength={isLogin ? undefined : 8}
-          required
-        />
-        {!isLogin && <small>At least 8 characters.</small>}
+        <div className="auth-field">
+          <label htmlFor="auth-email">Email</label>
+          <input
+            id="auth-email"
+            type="email"
+            placeholder="Enter your email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </div>
 
-        {error && <div className="error">{error}</div>}
+        <div className="auth-field">
+          <label htmlFor="auth-password">Password</label>
+          <div className="password-wrap">
+            <input
+              id="auth-password"
+              type={showPassword ? 'text' : 'password'}
+              placeholder="Enter your password"
+              autoComplete={isLogin ? 'current-password' : 'new-password'}
+              aria-describedby={isLogin ? undefined : 'auth-password-hint'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              minLength={isLogin ? undefined : 8}
+              required
+            />
+            <button
+              type="button"
+              className="password-toggle"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-controls="auth-password"
+              onClick={() => setShowPassword((v) => !v)}
+            >
+              {showPassword ? 'Hide' : 'Show'}
+            </button>
+          </div>
+          {!isLogin && <small id="auth-password-hint">At least 8 characters.</small>}
+        </div>
+
+        {error && (
+          <div className="error" role="alert">
+            {error}
+          </div>
+        )}
 
         <button type="submit" disabled={busy}>
-          {isLogin ? 'Log in' : 'Sign up'}
+          {busy ? (isLogin ? 'Logging in…' : 'Creating account…') : isLogin ? 'Log in' : 'Sign up'}
         </button>
 
         <button type="button" className="link" onClick={switchMode}>
-          {isLogin ? "Don't have an account? Sign up" : 'Already have an account? Log in'}
+          {isLogin ? "Don't have an account? " : 'Already have an account? '}
+          <span>{isLogin ? 'Sign up' : 'Log in'}</span>
         </button>
       </form>
     </div>

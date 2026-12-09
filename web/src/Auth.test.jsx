@@ -12,6 +12,8 @@ Element.prototype.scrollIntoView = vi.fn()
 afterEach(() => {
     cleanup()
     vi.restoreAllMocks()
+    localStorage.clear()
+    delete document.documentElement.dataset.theme
 })
 
 describe('Auth', () => {
@@ -98,5 +100,28 @@ describe('Auth', () => {
 
         await waitFor(() =>
             expect(registerMock).toHaveBeenCalledWith('new@x.com', 'brandnew1'))
+    })
+
+    it('shows and hides the password', async () => {
+        const user = userEvent.setup()
+        render(<Auth onAuth={vi.fn()} />)
+        const passwordInput = screen.getByLabelText('Password')
+
+        expect(passwordInput).toHaveAttribute('type', 'password')
+        await user.click(screen.getByRole('button', { name: /show password/i }))
+        expect(passwordInput).toHaveAttribute('type', 'text')
+        await user.click(screen.getByRole('button', { name: /hide password/i }))
+        expect(passwordInput).toHaveAttribute('type', 'password')
+    })
+
+    it('switches the theme from the login page', async () => {
+        const user = userEvent.setup()
+        render(<Auth onAuth={vi.fn()} />)
+
+        await user.click(screen.getByRole('button', { name: /switch to dark theme/i }))
+
+        expect(localStorage.getItem('ibo-theme')).toBe('dark')
+        expect(document.documentElement.dataset.theme).toBe('dark')
+        expect(screen.getByRole('button', { name: /switch to light theme/i })).toBeInTheDocument()
     })
 })

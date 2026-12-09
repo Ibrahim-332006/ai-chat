@@ -80,3 +80,181 @@
 .auth-brand img {
   border-radius: 10px;
 }
+/* ---------- AxI: login redesign ---------- */
+/* border-box so the 16px padding does not push the page past the screen height */
+.auth {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 100dvh;
+  background: radial-gradient(60rem 30rem at 50% -10%, var(--accent-soft), transparent 70%);
+}
+
+.auth-card {
+  box-sizing: border-box;
+  max-width: 380px;
+  padding: 32px 28px;
+  gap: 14px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  animation: auth-rise 0.4s ease both;
+}
+
+.auth-brand {
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 0;
+  text-align: center;
+}
+
+.auth-tagline {
+  margin: -6px 0 6px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.auth-card h1 {
+  margin: 0 0 4px;
+  font-size: 1.2rem;
+  text-align: center;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.auth-field label {
+  font-size: 0.85rem;
+  font-weight: 550;
+}
+
+.auth-card input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.auth-card input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Room for the Show/Hide button inside the password box */
+.password-wrap {
+  position: relative;
+  display: flex;
+}
+
+.password-wrap input {
+  padding-inline-end: 64px;
+}
+
+.password-toggle {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.password-toggle:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.auth-card button[type='submit'] {
+  min-height: 44px;
+  margin-top: 4px;
+  font: inherit;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+}
+
+.auth-card .link {
+  padding: 4px;
+  opacity: 1;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+/* --focus is the navy that stays readable on both light and dark cards */
+.auth-card .link span {
+  color: var(--focus);
+  font-weight: 600;
+}
+
+.auth-card .link:hover span {
+  text-decoration: underline;
+}
+
+.auth-theme {
+  position: absolute;
+  top: 16px;
+  inset-inline-end: 16px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.auth-theme:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+@keyframes auth-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Small phones: no card frame, the form uses the full width */
+@media (max-width: 480px) {
+  .auth {
+    align-items: flex-start;
+    padding-top: 72px;
+  }
+
+  .auth-card {
+    padding: 8px 4px;
+    border: none;
+    box-shadow: none;
+    background: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-card {
+    animation: none;
+  }
+
+  .auth-card input,
+  .auth-card button[type='submit'] {
+    transition: none;
+  }
+}
