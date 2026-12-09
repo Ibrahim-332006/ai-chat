@@ -1,4 +1,4 @@
-// The IBO "Orbit" mark. Its colors come from the theme tokens,
+// The AxI "Orbit" mark. Its colors come from the theme tokens,
 // so it follows Light/Dark from Settings, not only the OS
 export default function Logo({ size = 28, className = '' }) {
     return (

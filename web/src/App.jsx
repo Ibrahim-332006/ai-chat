@@ -325,7 +325,7 @@ export default function App({ onLogout }) {
             <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
                 <div className="brand">
                     <Logo className="brand-mark" />
-                    <span className="brand-name">IBO</span>
+                    <span className="brand-name">AxI</span>
                 </div>
                 <button className="new-chat" onClick={newConversation}>
                     + New chat
@@ -486,12 +486,16 @@ export default function App({ onLogout }) {
                     >
                         ☰
                     </button>
-                    <span className="topbar-brand">IBO</span>
+                    <span className="topbar-brand">AxI</span>
                 </header>
 
                 <div className="messages">
                     {messages.length === 0 && (
-                        <p className="empty">Start a conversation by sending a message.</p>
+                        <div className="empty-state">
+                            <Logo size={64} />
+                            <h1 className="empty-title">AxI</h1>
+                            <p className="empty">Start a conversation by sending a message.</p>
+                        </div>
                     )}
                     {messages.map((m, i) => {
                         const streaming = sending && i === messages.length - 1;
@@ -576,14 +580,40 @@ export default function App({ onLogout }) {
                         maxLength={2000}
                     />
                     {sending ? (
-                        <button key="stop" type="button" onClick={stop}>
-                            Stop
+                        <button
+                            key="stop"
+                            type="button"
+                            className="composer-btn stop"
+                            aria-label="Stop generating"
+                            title="Stop"
+                            onClick={stop}
+                        >
+                            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                <rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor" />
+                            </svg>
                         </button>
                     ) : (
-                        <button key="send" type="submit" disabled={!input.trim()}>
-                            Send
+                        <button
+                            key="send"
+                            type="submit"
+                            className="composer-btn"
+                            aria-label="Send message"
+                            title="Send (Enter)"
+                            disabled={!input.trim()}
+                        >
+                            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                <path
+                                    d="M12 19V5M5 12l7-7 7 7"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2.25"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                />
+                            </svg>
                         </button>
                     )}
+
                 </form>
             </main>
         </div>

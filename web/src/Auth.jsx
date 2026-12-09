@@ -36,7 +36,7 @@ export default function Auth({ onAuth }) {
       <form className="auth-card" onSubmit={submit}>
         <div className="auth-brand">
           <Logo size={40} />
-          <span>IBO</span>
+          <span>AxI</span>
         </div>
         <h1>{isLogin ? 'Log in' : 'Create account'}</h1>
 
