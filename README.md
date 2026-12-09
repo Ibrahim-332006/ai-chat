@@ -29,7 +29,7 @@ cp .env.example .env
 ## Run
 
 | Command          | What it does                              |
-| ---------------- | ------------------------------------------ |
+| ---------------- | ----------------------------------------- |
 | `npm run chat`   | Terminal CLI chat                         |
 | `npm start`      | HTTP server on http://localhost:3000      |
 | `npm run dev`    | HTTP server with auto-reload (watch mode) |
@@ -50,10 +50,10 @@ npm run dev
 Then open http://localhost:5173. The dev server proxies `/api` to the backend on port 3000, so start the backend first with `npm start` (from the project root).
 
 | Command (inside `web/`) | What it does                  |
-| ------------------------ | ------------------------------ |
-| `npm run dev`            | Dev server on port 5173       |
-| `npm run build`          | Production build into `dist/` |
-| `npm run lint`           | Run ESLint on the frontend    |
+| ----------------------- | ----------------------------- |
+| `npm run dev`           | Dev server on port 5173       |
+| `npm run build`         | Production build into `dist/` |
+| `npm run lint`          | Run ESLint on the frontend    |
 
 For the API contract (endpoints, errors, SSE events), see [docs/API.md](docs/API.md).
 
@@ -104,7 +104,7 @@ docs/API.md                         # Full API reference
 ## Environment Variables
 
 | Variable             | Required | Default             | Description                                   |
-| --------------------- | -------- | -------------------- | ----------------------------------------------- |
+| -------------------- | -------- | ------------------- | --------------------------------------------- |
 | `ANTHROPIC_API_KEY`  | No       | —                   | If empty, uses mock AI                        |
 | `AI_MODEL`           | No       | `claude-sonnet-5-5` | Anthropic model name                          |
 | `PORT`               | No       | `3000`              | HTTP server port                              |

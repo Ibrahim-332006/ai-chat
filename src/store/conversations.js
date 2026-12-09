@@ -84,7 +84,11 @@ function addExchange(id, userId, userText, assistantText, files = []) {
     try {
         if (countMessages.get(id).n === 0) setTitle.run(title, id);
         const { lastInsertRowid } = insertMessage.run(id, 'user', userText, now);
-        attachments.link(files.map((file) => file.id), userId, Number(lastInsertRowid));
+        attachments.link(
+            files.map((file) => file.id),
+            userId,
+            Number(lastInsertRowid)
+        );
         insertMessage.run(id, 'assistant', assistantText, now);
         touchConversation.run(now, id);
         db.exec('COMMIT');
