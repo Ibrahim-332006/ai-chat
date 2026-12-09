@@ -137,8 +137,14 @@ async function readStream(path, body, onText, signal) {
   }
 }
 
-export const sendMessageStream = (id, message, onText, signal) =>
-  readStream(`/api/conversations/${id}/messages/stream`, { message }, onText, signal)
+// attachmentIds: ids from uploadAttachment (optional, max 4)
+export const sendMessageStream = (id, message, onText, signal, attachmentIds = []) =>
+  readStream(
+    `/api/conversations/${id}/messages/stream`,
+    attachmentIds.length ? { message, attachmentIds } : { message },
+    onText,
+    signal,
+  )
 
 // Answers the last message again. With `message`, that message is edited first.
 export const regenerateStream = (id, message, onText, signal) =>
@@ -148,3 +154,39 @@ export const regenerateStream = (id, message, onText, signal) =>
     onText,
     signal,
   )
+
+  // Sends the file as raw bytes. `type` overrides the browser's type (Windows can give
+// .csv as application/vnd.ms-excel and .md as no type at all)
+export async function uploadAttachment(file, { type, signal } = {}) {
+  const res = await fetch('/api/attachments', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'X-File-Type': type || file.type,
+      'X-File-Name': encodeURIComponent(file.name),
+      ...authHeaders(),
+    },
+    body: file,
+    signal,
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    handleUnauthorized(res)
+    throw new Error(data.error || `Upload failed (${res.status})`)
+  }
+  return data
+}
+
+// Only a file that was not sent yet can be removed
+export const deleteAttachment = (id) => request(`/api/attachments/${id}`, { method: 'DELETE' })
+
+// Files need the token, so they are fetched here and shown with URL.createObjectURL
+export async function getAttachmentBlob(id, signal) {
+  const res = await fetch(`/api/attachments/${id}`, { headers: authHeaders(), signal })
+  if (!res.ok) {
+    handleUnauthorized(res)
+    const data = await res.json().catch(() => ({}))
+    throw new Error(data.error || `Request failed (${res.status})`)
+  }
+  return res.blob()
+}
