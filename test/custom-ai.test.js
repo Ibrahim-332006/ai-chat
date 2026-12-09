@@ -121,6 +121,8 @@ describe('user instructions', () => {
             .set(auth)
             .send({ message: 'hello' });
 
-        assert.strictEqual(lastBody.system, 'Answer like a pirate');
+        // The base prompt comes first, then the user's own instructions
+        assert.match(lastBody.system, /^You are a helpful/);
+        assert.match(lastBody.system, /Answer like a pirate$/);
     });
 });

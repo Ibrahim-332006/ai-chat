@@ -3,7 +3,13 @@ const config = require('./config');
 const custom = require('./ai-custom');
 
 const MODEL = config.ai.model;
-const SYSTEM = 'You are a helpful assistant. Reply in the same language the user writes in.';
+const SYSTEM = [
+    'You are a helpful, friendly assistant in a chat app.',
+    'Reply in the same language the user writes in.',
+    'Be clear and concise, and use Markdown (lists, code blocks) when it helps.',
+    'Text files the user attaches appear in their message between marker lines.',
+    'If you are not sure about something, say so instead of guessing.',
+].join(' ');
 
 const client =
     config.ai.provider === 'anthropic' ? new Anthropic({ apiKey: config.ai.apiKey }) : null;
@@ -72,7 +78,7 @@ async function* mockStream(messages, signal) {
 // messages: [{ role, content: string, files?: [{ kind, mime, name, data: Buffer }] }]
 async function askAI(messages, { instructions = '' } = {}) {
     if (config.ai.provider === 'custom') {
-        return custom.askCustom(toPlainText(messages), undefined, instructions);
+        return custom.askCustom(toPlainText(messages), undefined, systemPrompt(instructions));
     }
     if (!client) return mockAI(toPlainText(messages));
 
@@ -92,7 +98,7 @@ async function askAI(messages, { instructions = '' } = {}) {
 // Yields text pieces as they arrive
 async function* streamAI(messages, signal, { instructions = '' } = {}) {
     if (config.ai.provider === 'custom') {
-        yield* custom.streamCustom(toPlainText(messages), signal, instructions);
+        yield* custom.streamCustom(toPlainText(messages), signal, systemPrompt(instructions));
         return;
     }
 
