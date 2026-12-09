@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
+import { flushSync } from 'react-dom';
 import {
     createConversation,
     deleteConversation,
@@ -24,6 +25,35 @@ function isDarkTheme(theme) {
     if (theme === 'light') return false;
     return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
 }
+const SIDEBAR_KEY = 'axi-sidebar';
+
+// Desktop only: remembers a collapsed sidebar (storage can be blocked, e.g. private mode)
+function getSidebarCollapsed() {
+    try {
+        return localStorage.getItem(SIDEBAR_KEY) === 'collapsed';
+    } catch {
+        return false;
+    }
+}
+
+function saveSidebarCollapsed(collapsed) {
+    try {
+        if (collapsed) localStorage.setItem(SIDEBAR_KEY, 'collapsed');
+        else localStorage.removeItem(SIDEBAR_KEY);
+    } catch {
+        // The choice still applies for this visit
+    }
+}
+
+// Sidebar toggle icon: a panel with its divider on the start side
+function PanelIcon() {
+    return (
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <rect x="3.5" y="4.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" strokeWidth="1.75" />
+            <path d="M9.5 4.5v15" fill="none" stroke="currentColor" strokeWidth="1.75" />
+        </svg>
+    );
+}
 export default function App({ onLogout }) {
     const [conversations, setConversations] = useState([]);
     const [activeId, setActiveId] = useState(null);
@@ -36,6 +66,7 @@ export default function App({ onLogout }) {
     const [editingMessage, setEditingMessage] = useState(false);
     const [copiedIndex, setCopiedIndex] = useState(null);
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [collapsed, setCollapsed] = useState(getSidebarCollapsed);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [historyOpen, setHistoryOpen] = useState(false);
     const [theme, setThemeChoice] = useState(getTheme);
@@ -45,6 +76,8 @@ export default function App({ onLogout }) {
     const bottomRef = useRef(null);
 
     const searchRef = useRef(null);
+    const collapseRef = useRef(null);
+    const expandRef = useRef(null);
 
     // The conversation ends with a user message and its reply: it can be regenerated or edited
     const filteredConversations = search.trim()
@@ -103,8 +136,14 @@ export default function App({ onLogout }) {
             if (!isK || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
 
             e.preventDefault();
-            // On mobile the sidebar is hidden, so open it first
-            if (window.matchMedia?.('(max-width: 700px)').matches) setSidebarOpen(true);
+            // On mobile the sidebar is a closed drawer, so open it first
+            if (window.matchMedia?.('(max-width: 700px)').matches) {
+                setSidebarOpen(true);
+            } else {
+                // A collapsed desktop sidebar is hidden: show it now so the search can take focus
+                saveSidebarCollapsed(false);
+                flushSync(() => setCollapsed(false));
+            }
             searchRef.current?.focus();
             searchRef.current?.select();
         }
@@ -189,6 +228,15 @@ export default function App({ onLogout }) {
         const next = isDarkTheme(theme) ? 'light' : 'dark';
         setTheme(next);
         setThemeChoice(next);
+    }
+
+    // flushSync puts the new layout on screen first, so the focus can move right away
+    // to the button that undoes this (the keyboard user is never left on a hidden button)
+    function toggleSidebar() {
+        const next = !collapsed;
+        saveSidebarCollapsed(next);
+        flushSync(() => setCollapsed(next));
+        (next ? expandRef : collapseRef).current?.focus();
     }
 
     async function copyReply(text, index) {
@@ -316,16 +364,28 @@ export default function App({ onLogout }) {
     }
 
     return (
-        <div className="app">
+        <div className={`app ${collapsed ? 'sidebar-collapsed' : ''}`}>
             <div
                 className={`backdrop ${sidebarOpen ? 'open' : ''}`}
                 aria-hidden="true"
                 onClick={() => setSidebarOpen(false)}
             />
-            <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
+            <aside id="sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
                 <div className="brand">
                     <Logo className="brand-mark" />
                     <span className="brand-name">AxI</span>
+                    <button
+                        ref={collapseRef}
+                        type="button"
+                        className="settings-button sidebar-toggle"
+                        aria-label="Collapse sidebar"
+                        aria-controls="sidebar"
+                        aria-expanded="true"
+                        title="Collapse sidebar"
+                        onClick={toggleSidebar}
+                    >
+                        <PanelIcon />
+                    </button>
                 </div>
                 <button className="new-chat" onClick={newConversation}>
                     + New chat
@@ -488,6 +548,32 @@ export default function App({ onLogout }) {
                     </button>
                     <span className="topbar-brand">AxI</span>
                 </header>
+
+                {collapsed && (
+                    <div className="chat-toolbar">
+                        <button
+                            ref={expandRef}
+                            type="button"
+                            className="settings-button"
+                            aria-label="Expand sidebar"
+                            aria-controls="sidebar"
+                            aria-expanded="false"
+                            title="Expand sidebar"
+                            onClick={toggleSidebar}
+                        >
+                            <PanelIcon />
+                        </button>
+                        <button
+                            type="button"
+                            className="settings-button"
+                            aria-label="New chat"
+                            title="New chat"
+                            onClick={newConversation}
+                        >
+                            +
+                        </button>
+                    </div>
+                )}
 
                 <div className="messages">
                     {messages.length === 0 && (

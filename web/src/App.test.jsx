@@ -139,4 +139,31 @@ describe('App', () => {
 
         expect(onLogout).toHaveBeenCalledTimes(1)
     })
+    it('collapses the sidebar on desktop and remembers it', async () => {
+        mockEmptyList()
+        const user = userEvent.setup()
+        render(<App onLogout={vi.fn()} />)
+
+        await screen.findByText('me@x.com')
+        await user.click(screen.getByRole('button', { name: /collapse sidebar/i }))
+
+        expect(localStorage.getItem('axi-sidebar')).toBe('collapsed')
+        const expand = screen.getByRole('button', { name: /expand sidebar/i })
+        expect(expand).toHaveFocus()
+        expect(expand).toHaveAttribute('aria-expanded', 'false')
+    })
+
+    it('starts collapsed when saved, and expanding forgets it', async () => {
+        localStorage.setItem('axi-sidebar', 'collapsed')
+        mockEmptyList()
+        const user = userEvent.setup()
+        render(<App onLogout={vi.fn()} />)
+
+        await screen.findByText('me@x.com')
+        await user.click(screen.getByRole('button', { name: /expand sidebar/i }))
+
+        expect(localStorage.getItem('axi-sidebar')).toBeNull()
+        expect(screen.queryByRole('button', { name: /expand sidebar/i })).not.toBeInTheDocument()
+        expect(screen.getByRole('button', { name: /collapse sidebar/i })).toHaveFocus()
+    })
 })

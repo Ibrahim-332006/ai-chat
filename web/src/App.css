@@ -776,3 +776,52 @@
     animation: none;
   }
 }
+
+/* ---------- AxI: desktop sidebar collapse ---------- */
+.sidebar-toggle {
+  margin-inline-start: auto;
+}
+
+/* The panel icon has its divider on the left; flip it when the sidebar is on the right */
+[dir='rtl'] .sidebar-toggle svg,
+[dir='rtl'] .chat-toolbar .settings-button svg {
+  transform: scaleX(-1);
+}
+
+.chat-toolbar {
+  display: flex;
+  gap: 4px;
+  padding: 12px 12px 0;
+}
+
+@media (min-width: 701px) {
+  .sidebar {
+    /* Opening: visible at once. Closing: hidden only after the slide ends */
+    transition:
+      margin-inline-start 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+      visibility 0s linear 0s;
+  }
+
+  /* Slide the whole box out: width 260px + 2 × 12px padding + 1px border */
+  .app.sidebar-collapsed .sidebar {
+    margin-inline-start: calc(-1 * (260px + 24px + 1px));
+    visibility: hidden;
+    transition:
+      margin-inline-start 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+      visibility 0s linear 0.28s;
+  }
+}
+
+@media (max-width: 700px) {
+  .sidebar-toggle,
+  .chat-toolbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .app.sidebar-collapsed .sidebar {
+    transition: none;
+  }
+}
