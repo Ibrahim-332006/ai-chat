@@ -15,6 +15,7 @@ import './App.css';
 import Settings from './Settings';
 import Logo from './Logo';
 import History from './History';
+import Attachments from './Attachments';
 import { groupConversations } from './groups';
 import { getTheme, setTheme } from './theme';
 
@@ -312,7 +313,7 @@ export default function App({ onLogout }) {
             begin: () =>
                 setMessages([
                     ...previous.slice(0, -2),
-                    { role: 'user', content: text },
+                    { ...previous.at(-2), content: text },
                     { role: 'assistant', content: '' },
                 ]),
             rollback: () => {
@@ -589,6 +590,7 @@ export default function App({ onLogout }) {
                         const isLastQuestion = canRegenerate && i === messages.length - 2;
                         return (
                             <div key={i} className={`message ${m.role}`} dir="auto">
+                                <Attachments files={m.attachments} />
                                 {m.content ? (
                                     m.role === 'assistant' ? (
                                         <Markdown>{m.content}</Markdown>
