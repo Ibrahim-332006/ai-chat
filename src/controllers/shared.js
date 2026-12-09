@@ -20,6 +20,7 @@ function parseMessage(body) {
     }
     return result.data.message;
 }
+
 const MAX_ATTACHMENTS = 4;
 
 // A new message: text, files (ids from POST /api/attachments), or both

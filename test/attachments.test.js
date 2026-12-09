@@ -149,7 +149,10 @@ describe('sending files with a message', () => {
         const note = (await upload(Buffer.from('buy milk'), 'text/plain', 'note.txt')).body;
         const id = await newConversation();
 
-        const res = await send(id, { message: 'what is this?', attachmentIds: [image.id, note.id] });
+        const res = await send(id, {
+            message: 'what is this?',
+            attachmentIds: [image.id, note.id],
+        });
         assert.strictEqual(res.status, 200);
         // The mock repeats what it received: the image is named, the text file is pasted in
         assert.match(res.body.reply, /\[attached image: photo\.png\]/);
