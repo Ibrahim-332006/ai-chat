@@ -10,6 +10,7 @@ An AI chat application built step-by-step to learn Node.js, Express, and modern 
 - **helmet / cors / express-rate-limit** for security
 - **zod** for input validation
 - **CommonJS** modules (`require` / `module.exports`)
+- **React 19 + Vite** frontend in `web/`, tested with Vitest and Testing Library
 
 ## Requirements
 
@@ -28,14 +29,15 @@ cp .env.example .env
 
 ## Run
 
-| Command          | What it does                              |
-| ---------------- | ----------------------------------------- |
-| `npm run chat`   | Terminal CLI chat                         |
-| `npm start`      | HTTP server on http://localhost:3000      |
-| `npm run dev`    | HTTP server with auto-reload (watch mode) |
-| `npm test`       | Run tests with node:test                  |
-| `npm run lint`   | Run ESLint                                |
-| `npm run format` | Format with Prettier                      |
+| Command                | What it does                              |
+| ---------------------- | ----------------------------------------- |
+| `npm run chat`         | Terminal CLI chat                         |
+| `npm start`            | HTTP server on http://localhost:3000      |
+| `npm run dev`          | HTTP server with auto-reload (watch mode) |
+| `npm test`             | Run tests with node:test                  |
+| `npm run lint`         | Run ESLint                                |
+| `npm run format`       | Format with Prettier                      |
+| `npm run format:check` | Check formatting (used in CI)             |
 
 ## Frontend
 
@@ -54,12 +56,22 @@ Then open http://localhost:5173. The dev server proxies `/api` to the backend on
 | `npm run dev`           | Dev server on port 5173       |
 | `npm run build`         | Production build into `dist/` |
 | `npm run lint`          | Run ESLint on the frontend    |
+| `npm test`              | Run tests with Vitest         |
+
+What the web app does:
+
+- Streaming replies with a Stop button, and regenerate or edit of the last message
+- Conversation list grouped by date, search (Ctrl+K / Cmd+K), rename, delete, a full History dialog and a collapsible sidebar
+- File attachments: images, PDF and text files (up to 4 per message), with upload progress and an error per file
+- Your own instructions for the AI in Settings, and a light / dark / system theme
+- No empty conversations: a chat is saved only when its first message is sent
+- Works on mobile (the sidebar becomes a drawer)
 
 For the API contract (endpoints, errors, SSE events), see [docs/API.md](docs/API.md).
 
 ## API Endpoints
 
-Full reference (auth, conversations, messages, streaming, errors) is in [docs/API.md](docs/API.md).
+Full reference (auth, conversations, messages, streaming, attachments, errors) is in [docs/API.md](docs/API.md).
 
 Quick check:
 
@@ -78,19 +90,22 @@ src/
 ├── config.js                       # Environment variable validation
 ├── db.js                           # SQLite schema and migrations (node:sqlite)
 ├── auth.js                         # Password hashing and session tokens
-├── ai.js                           # AI provider (Anthropic + mock fallback)
+├── ai.js                           # AI providers (Anthropic, custom, mock) + system prompt
 ├── ai-custom.js                    # Custom AI adapter (fetch-based, e.g. ngrok)
 ├── logger.js                       # JSON structured logging
 ├── storage.js                      # CLI conversation persistence (JSON)
 ├── routes/
+│   ├── attachments.routes.js       # Upload (raw bytes), download, delete
 │   ├── auth.routes.js
 │   └── conversations.routes.js
 ├── controllers/
+│   ├── attachments.controller.js   # File type, size and content checks
 │   ├── auth.controller.js
 │   ├── conversations.controller.js
 │   └── shared.js                   # Shared message validation + SSE helper
 ├── store/
 │   ├── users.js
+│   ├── attachments.js              # Uploaded files (stored in SQLite)
 │   └── conversations.js
 └── middleware/
     ├── auth.js                     # requireAuth
@@ -103,13 +118,21 @@ docs/API.md                         # Full API reference
 
 ## Environment Variables
 
-| Variable             | Required | Default             | Description                                   |
-| -------------------- | -------- | ------------------- | --------------------------------------------- |
-| `ANTHROPIC_API_KEY`  | No       | —                   | If empty, uses mock AI                        |
-| `AI_MODEL`           | No       | `claude-sonnet-5-5` | Anthropic model name                          |
-| `PORT`               | No       | `3000`              | HTTP server port                              |
-| `CORS_ORIGINS`       | No       | —                   | Comma-separated allowed origins (empty = all) |
-| `RATE_LIMIT_PER_MIN` | No       | `30`                | Max requests per minute per IP                |
+| Variable                  | Required      | Default             | Description                                                                                    |
+| ------------------------- | ------------- | ------------------- | ---------------------------------------------------------------------------------------------- |
+| `ANTHROPIC_API_KEY`       | No            | —                   | Anthropic key. With `AI_PROVIDER=auto`, empty means the mock AI                                |
+| `AI_MODEL`                | No            | `claude-sonnet-5-5` | Anthropic model name                                                                           |
+| `AI_PROVIDER`             | No            | `auto`              | `auto`, `mock`, `anthropic` or `custom` (`auto` = Anthropic when a key is set, otherwise mock) |
+| `CUSTOM_AI_URL`           | With `custom` | —                   | URL of the custom model                                                                        |
+| `CUSTOM_AI_API_KEY`       | No            | —                   | Sent to the custom model as `Authorization: Bearer ...`                                        |
+| `CUSTOM_AI_TIMEOUT_MS`    | No            | `60000`             | Timeout for the custom model (min 1000)                                                        |
+| `PORT`                    | No            | `3000`              | HTTP server port                                                                               |
+| `NODE_ENV`                | No            | `development`       | `development`, `production` or `test`                                                          |
+| `CORS_ORIGINS`            | In production | —                   | Comma-separated allowed origins (empty = all)                                                  |
+| `RATE_LIMIT_PER_MIN`      | No            | `30`                | Max chat requests per minute per IP (uploads have their own counter with the same limit)       |
+| `AUTH_RATE_LIMIT_PER_MIN` | No            | `10`                | Max register/login attempts per minute per IP                                                  |
+| `DB_PATH`                 | No            | `data/ai-chat.db`   | SQLite file, or `:memory:` for a throwaway DB                                                  |
+| `LOG_LEVEL`               | No            | `info`              | `debug`, `info`, `warn` or `error`                                                             |
 
 ## Roadmap
 
@@ -119,15 +142,17 @@ docs/API.md                         # Full API reference
 - [x] **Phase 3**: Streaming (SSE)
 - [x] **Phase 4**: Database (SQLite via `node:sqlite`, users/sessions/conversations/messages)
 - [x] **Phase 5**: Auth (scrypt password hashing, random session tokens stored hashed — not JWT)
-- [x] **Phase 6**: Quality (tests, lint, logging) — backend (46 tests) and frontend (`api.js`, `App.jsx`, `Auth.jsx`, `Settings.jsx`, 23 tests) all covered
-- [ ] **Phase 7**: DevOps (CI, Docker, deploy)
-- [ ] **Phase 8**: Advanced features
+- [x] **Phase 6**: Quality (tests, lint, logging, Prettier) — backend (63 tests) and frontend (65 tests)
+- [ ] **Phase 7**: DevOps — CI done (GitHub Actions on `main`, `feat/**` and pull requests to `main`: lint, format check, tests, build); Docker and deploy still to do
+- [ ] **Phase 8**: Advanced features — in progress (search, file attachments)
 
 ## Security
 
 - `.env` is gitignored and never committed
 - API key read only from environment variables
 - Input validated with zod
+- Uploads: the content is checked against the declared type (file signatures, UTF-8 for text), SVG is rejected, size limits apply, and unsent files are removed after 24 hours
+- Every conversation and file belongs to its owner: another user's looks like it does not exist
 - helmet for security headers, CORS allow-list, IP rate limiting
 - Centralized error handler prevents leaking internals
 - SSE errors are sanitized server-side; details only logged
