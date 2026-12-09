@@ -225,10 +225,6 @@
   font: inherit;
 }
 
-.logout {
-  margin-top: auto;
-}
-
 .message .copy {
   display: block;
   margin-top: 8px;
@@ -399,7 +395,7 @@
     text-align: center;
   }
 
-   @keyframes message-in {
+  @keyframes message-in {
     from {
       opacity: 0;
       transform: translateY(8px);
@@ -448,23 +444,12 @@
     }
   }
 
-  .backdrop {
-    animation: fade-in 0.2s ease-out;
-  }
-
-  @keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .message,
-    .backdrop,
     .typing-dots span {
       animation: none;
     }
   }
-
 
 
 /* ---------- IBO: conversation groups ---------- */
@@ -698,7 +683,6 @@
   .backdrop {
     opacity: 0;
     pointer-events: none;
-    animation: none;
     transition: opacity 0.28s ease;
   }
 
