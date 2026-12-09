@@ -9,7 +9,7 @@ afterEach(() => {
 })
 
 describe('Logo', () => {
-    it('is decorative, so screen readers read the IBO name next to it instead', () => {
+    it('is decorative, so screen readers read the AxI name next to it instead', () => {
         const { container } = render(<Logo />)
         const svg = container.querySelector('svg')
 
