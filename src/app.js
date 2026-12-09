@@ -6,6 +6,7 @@ const rateLimit = require('express-rate-limit');
 const authRoutes = require('./routes/auth.routes');
 const { notFound, errorHandler } = require('./middleware/errors');
 const conversationsRoutes = require('./routes/conversations.routes');
+const attachmentsRoutes = require('./routes/attachments.routes');
 const logger = require('./logger');
 const app = express();
 app.disable('x-powered-by');
@@ -53,9 +54,20 @@ const authLimiter = rateLimit({
     message: { error: 'Too many attempts, please try again later.' },
 });
 
+// Uploads get their own counter, so they do not use up the chat limit
+const uploadLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: config.rateLimitPerMin,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    skip: (req) => req.method !== 'POST',
+    message: { error: 'Too many uploads, please slow down.' },
+});
+
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/conversations', aiLimiter, conversationsRoutes);
+app.use('/api/attachments', uploadLimiter, attachmentsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

@@ -68,4 +68,22 @@ db.exec(`
         ON conversations (user_id, updated_at);
 `);
 
+// Files the user uploads. message_id stays NULL until the file is sent with a message.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS attachments (
+        id         TEXT PRIMARY KEY,
+        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        message_id INTEGER REFERENCES messages(id) ON DELETE CASCADE,
+        kind       TEXT NOT NULL CHECK (kind IN ('image', 'pdf', 'text')),
+        mime       TEXT NOT NULL,
+        name       TEXT NOT NULL,
+        size       INTEGER NOT NULL,
+        data       BLOB NOT NULL,
+        created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_attachments_message
+        ON attachments (message_id);
+`);
+
 module.exports = db;
