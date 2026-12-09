@@ -3,6 +3,7 @@ import Markdown from 'react-markdown';
 import { flushSync } from 'react-dom';
 import {
     createConversation,
+    deleteAttachment,
     deleteConversation,
     getConversation,
     getMe,
@@ -10,12 +11,14 @@ import {
     regenerateStream,
     renameConversation,
     sendMessageStream,
+    uploadAttachment,
 } from './api';
 import './App.css';
 import Settings from './Settings';
 import Logo from './Logo';
 import History from './History';
-import Attachments from './Attachments';
+import Attachments, { PendingFiles } from './Attachments';
+import { ACCEPT, MAX_FILES, checkFile } from './files';
 import { groupConversations } from './groups';
 import { getTheme, setTheme } from './theme';
 
@@ -80,6 +83,11 @@ export default function App({ onLogout }) {
     const collapseRef = useRef(null);
     const expandRef = useRef(null);
 
+    const fileInputRef = useRef(null);
+    const fileKeyRef = useRef(0);
+    // Files picked for the next message: { key, file, type, kind, name, size, previewUrl, status, id, error, controller }
+    const [pending, setPending] = useState([]);
+
     // The conversation ends with a user message and its reply: it can be regenerated or edited
     const filteredConversations = search.trim()
         ? conversations.filter((c) =>
@@ -93,6 +101,11 @@ export default function App({ onLogout }) {
         messages.length >= 2 &&
         messages.at(-1).role === 'assistant' &&
         messages.at(-2).role === 'user';
+    // An edit needs text. A new message needs text or a ready file, and no upload still running.
+    const canSend = editingMessage
+        ? input.trim() !== ''
+        : !pending.some((p) => p.status === 'uploading') &&
+        (input.trim() !== '' || pending.some((p) => p.status === 'ready'));
 
     async function refreshList() {
         setConversations(await listConversations());
@@ -298,6 +311,57 @@ export default function App({ onLogout }) {
         setInput('');
     }
 
+    // Each picked file is checked here, then uploaded on its own; a bad file shows its error in its chip
+    function pickFiles(e) {
+        const picked = [...e.target.files];
+        e.target.value = ''; // lets the same file be picked again after removing it
+        const room = MAX_FILES - pending.length;
+        if (picked.length > room) setError(`You can attach up to ${MAX_FILES} files`);
+
+        const items = picked.slice(0, Math.max(room, 0)).map((file) => {
+            const check = checkFile(file);
+            fileKeyRef.current += 1;
+            return {
+                key: fileKeyRef.current,
+                file,
+                name: file.name,
+                size: file.size,
+                type: check.type,
+                kind: check.kind ?? null,
+                previewUrl: check.kind === 'image' ? URL.createObjectURL(file) : null,
+                status: check.error ? 'error' : 'uploading',
+                error: check.error ?? '',
+                controller: new AbortController(),
+            };
+        });
+        setPending((prev) => [...prev, ...items]);
+        items.filter((item) => item.status === 'uploading').forEach(uploadPending);
+    }
+
+    function updatePending(key, changes) {
+        setPending((prev) => prev.map((p) => (p.key === key ? { ...p, ...changes } : p)));
+    }
+
+    async function uploadPending(item) {
+        try {
+            const saved = await uploadAttachment(item.file, {
+                type: item.type,
+                signal: item.controller.signal,
+            });
+            updatePending(item.key, { status: 'ready', id: saved.id });
+        } catch (err) {
+            if (err.name !== 'AbortError') updatePending(item.key, { status: 'error', error: err.message });
+        }
+    }
+
+    function removePending(item) {
+        setPending((prev) => prev.filter((p) => p.key !== item.key));
+        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+        if (item.status === 'uploading') item.controller.abort();
+        // The server also removes unsent files after 24 hours, so a failed delete is harmless
+        else if (item.status === 'ready') deleteAttachment(item.id).catch(() => { });
+    }
+
     // editedText is undefined for a plain regenerate
     async function regenerate(editedText) {
         if (sending || !activeId || !canRegenerate) return;
@@ -329,13 +393,14 @@ export default function App({ onLogout }) {
     async function send(e) {
         e.preventDefault();
         const text = input.trim();
-        if (!text || sending) return;
+        if (sending || !canSend) return;
 
         if (editingMessage) {
             await regenerate(text);
             return;
         }
 
+        const files = pending.filter((p) => p.status === 'ready');
         let id = activeId;
         setError('');
         try {
@@ -349,19 +414,34 @@ export default function App({ onLogout }) {
             return;
         }
 
+        // The message shows its files right away (pictures from this device, no request)
+        const shown = files.map(({ id: fileId, kind, name, size, previewUrl }) => ({
+            id: fileId,
+            kind,
+            name,
+            size,
+            previewUrl,
+        }));
+        const picked = pending;
         setInput('');
-        await runReply((signal, onText) => sendMessageStream(id, text, onText, signal), {
-            begin: () =>
-                setMessages((prev) => [
-                    ...prev,
-                    { role: 'user', content: text },
-                    { role: 'assistant', content: '' },
-                ]),
-            rollback: () => {
-                setMessages((prev) => prev.slice(0, -2));
-                setInput(text);
+        setPending([]);
+        await runReply(
+            (signal, onText) => sendMessageStream(id, text, onText, signal, files.map((f) => f.id)),
+            {
+                begin: () =>
+                    setMessages((prev) => [
+                        ...prev,
+                        { role: 'user', content: text, attachments: shown },
+                        { role: 'assistant', content: '' },
+                    ]),
+                rollback: () => {
+                    setMessages((prev) => prev.slice(0, -2));
+                    setInput(text);
+                    // Nothing was saved, so the same files can be sent again
+                    setPending(picked);
+                },
             },
-        });
+        );
     }
 
     return (
@@ -651,7 +731,37 @@ export default function App({ onLogout }) {
                     </div>
                 )}
 
+                <PendingFiles files={pending} onRemove={removePending} />
+
                 <form className="composer" onSubmit={send}>
+                    <input
+                        ref={fileInputRef}
+                        type="file"
+                        multiple
+                        accept={ACCEPT}
+                        hidden
+                        onChange={pickFiles}
+                    />
+                    <button
+                        type="button"
+                        className="composer-btn attach"
+                        aria-label="Attach files"
+                        title={`Attach files (max ${MAX_FILES})`}
+                        disabled={sending || editingMessage || pending.length >= MAX_FILES}
+                        onClick={() => fileInputRef.current?.click()}
+                    >
+                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path
+                                d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            />
+                        </svg>
+                    </button>
+
                     <textarea
                         value={input}
                         dir="auto"
@@ -687,7 +797,7 @@ export default function App({ onLogout }) {
                             className="composer-btn"
                             aria-label="Send message"
                             title="Send (Enter)"
-                            disabled={!input.trim()}
+                            disabled={!canSend}
                         >
                             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                                 <path

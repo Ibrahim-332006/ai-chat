@@ -1,12 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getAttachmentBlob } from './api'
-
-// 2048 -> "2 KB", 1572864 -> "1.5 MB"
-function formatSize(bytes) {
-    if (bytes < 1024) return `${bytes} B`
-    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
+import { formatSize } from './files'
 
 // PDF and text files: a card with the name and size. Clicking downloads the file.
 function FileCard({ file, unavailable = false }) {
@@ -103,5 +97,48 @@ export default function Attachments({ files }) {
                 ),
             )}
         </div>
+    )
+}
+
+const LABELS = { image: 'IMG', pdf: 'PDF', text: 'TXT' }
+
+// The files picked for the next message, shown above the composer
+export function PendingFiles({ files, onRemove }) {
+    if (!files.length) return null
+    return (
+        <ul className="pending-files" aria-label="Files to send" aria-live="polite">
+            {files.map((file) => (
+                <li key={file.key} className={`pending-file ${file.status}`}>
+                    {file.previewUrl ? (
+                        <img className="pending-thumb" src={file.previewUrl} alt="" />
+                    ) : (
+                        <span className="attachment-icon" aria-hidden="true">
+                            {LABELS[file.kind] ?? 'FILE'}
+                        </span>
+                    )}
+                    <span className="attachment-meta">
+                        <span className="attachment-name" dir="auto" title={file.name}>
+                            {file.name}
+                        </span>
+                        <span className={file.status === 'error' ? 'attachment-error' : 'attachment-size'}>
+                            {file.status === 'error'
+                                ? file.error
+                                : file.status === 'uploading'
+                                    ? 'Uploading…'
+                                    : formatSize(file.size)}
+                        </span>
+                    </span>
+                    {file.status === 'uploading' && <span className="pending-spinner" aria-hidden="true" />}
+                    <button
+                        type="button"
+                        className="pending-remove"
+                        aria-label={`Remove ${file.name}`}
+                        onClick={() => onRemove(file)}
+                    >
+                        ×
+                    </button>
+                </li>
+            ))}
+        </ul>
     )
 }

@@ -166,4 +166,88 @@ describe('App', () => {
         expect(screen.queryByRole('button', { name: /expand sidebar/i })).not.toBeInTheDocument()
         expect(screen.getByRole('button', { name: /collapse sidebar/i })).toHaveFocus()
     })
+    it('uploads a picked file and sends it with the message', async () => {
+        mockEmptyList()
+        vi.spyOn(api, 'createConversation').mockResolvedValue({ id: 'c1', title: 'New conversation', messages: [] })
+        vi.spyOn(api, 'uploadAttachment').mockResolvedValue({
+            id: 'f1',
+            kind: 'text',
+            name: 'notes.txt',
+            mime: 'text/plain',
+            size: 8,
+        })
+        const sendMock = vi.spyOn(api, 'sendMessageStream').mockResolvedValue()
+        const user = userEvent.setup()
+        const { container } = render(<App onLogout={vi.fn()} />)
+        await screen.findByText(/start a conversation/i)
+
+        const note = new File(['buy milk'], 'notes.txt', { type: 'text/plain' })
+        await user.upload(container.querySelector('input[type="file"]'), note)
+
+        expect(await screen.findByText('8 B')).toBeInTheDocument()
+        expect(api.uploadAttachment).toHaveBeenCalledWith(note, expect.objectContaining({ type: 'text/plain' }))
+
+        await user.click(screen.getByRole('button', { name: /send message/i }))
+
+        await waitFor(() => expect(sendMock).toHaveBeenCalledTimes(1))
+        const [id, text, , , ids] = sendMock.mock.calls[0]
+        expect(id).toBe('c1')
+        expect(text).toBe('')
+        expect(ids).toEqual(['f1'])
+        expect(screen.queryByRole('button', { name: /remove notes\.txt/i })).not.toBeInTheDocument()
+    })
+
+    it('shows the error in the chip for a file that is too large, without uploading it', async () => {
+        mockEmptyList()
+        const uploadMock = vi.spyOn(api, 'uploadAttachment')
+        const user = userEvent.setup()
+        const { container } = render(<App onLogout={vi.fn()} />)
+        await screen.findByText(/start a conversation/i)
+
+        const big = new File(['x'], 'big.txt', { type: 'text/plain' })
+        Object.defineProperty(big, 'size', { value: 200 * 1024 })
+        await user.upload(container.querySelector('input[type="file"]'), big)
+
+        expect(await screen.findByText('Too large (max 100 KB)')).toBeInTheDocument()
+        expect(uploadMock).not.toHaveBeenCalled()
+        expect(screen.getByRole('button', { name: /send message/i })).toBeDisabled()
+    })
+
+    it('removing an uploaded file deletes it on the server', async () => {
+        mockEmptyList()
+        vi.spyOn(api, 'uploadAttachment').mockResolvedValue({
+            id: 'f1',
+            kind: 'text',
+            name: 'notes.txt',
+            mime: 'text/plain',
+            size: 8,
+        })
+        const deleteMock = vi.spyOn(api, 'deleteAttachment').mockResolvedValue(null)
+        const user = userEvent.setup()
+        const { container } = render(<App onLogout={vi.fn()} />)
+        await screen.findByText(/start a conversation/i)
+
+        const note = new File(['buy milk'], 'notes.txt', { type: 'text/plain' })
+        await user.upload(container.querySelector('input[type="file"]'), note)
+        await screen.findByText('8 B')
+        await user.click(screen.getByRole('button', { name: /remove notes\.txt/i }))
+
+        expect(deleteMock).toHaveBeenCalledWith('f1')
+        expect(screen.queryByText('notes.txt')).not.toBeInTheDocument()
+    })
+
+    it('does not send while a file is still uploading', async () => {
+        mockEmptyList()
+        vi.spyOn(api, 'uploadAttachment').mockReturnValue(new Promise(() => { }))
+        const user = userEvent.setup()
+        const { container } = render(<App onLogout={vi.fn()} />)
+        await screen.findByText(/start a conversation/i)
+
+        const note = new File(['buy milk'], 'notes.txt', { type: 'text/plain' })
+        await user.upload(container.querySelector('input[type="file"]'), note)
+        await user.type(screen.getByPlaceholderText(/type a message/i), 'hi')
+
+        expect(screen.getByText('Uploading…')).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: /send message/i })).toBeDisabled()
+    })
 })
