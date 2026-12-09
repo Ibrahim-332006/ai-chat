@@ -29,17 +29,28 @@ describe('App', () => {
         expect(await screen.findByText(/start a conversation/i)).toBeInTheDocument()
     })
 
-    it('creates a new conversation and shows it as active', async () => {
+    it('starts a new chat without saving an empty conversation', async () => {
         mockEmptyList()
-        const newConv = { id: 'c1', title: 'New conversation', messages: [] }
-        vi.spyOn(api, 'createConversation').mockResolvedValue(newConv)
+        const createMock = vi.spyOn(api, 'createConversation').mockResolvedValue({ id: 'c1', title: 'New conversation', messages: [] })
         const user = userEvent.setup()
         render(<App onLogout={vi.fn()} />)
 
         await screen.findByText(/start a conversation/i)
         await user.click(screen.getByRole('button', { name: /new\s*chat/i }))
 
-        await waitFor(() => expect(api.createConversation).toHaveBeenCalledTimes(1))
+        expect(createMock).not.toHaveBeenCalled()
+        expect(screen.getByText(/start a conversation/i)).toBeInTheDocument()
+    })
+
+    it('hides empty conversations in the sidebar', async () => {
+        vi.spyOn(api, 'listConversations').mockResolvedValue([
+            { id: 'a', title: 'Trip to Cairo', createdAt: '', updatedAt: '', messageCount: 2 },
+            { id: 'b', title: 'Empty chat', createdAt: '', updatedAt: '', messageCount: 0 },
+        ])
+        render(<App onLogout={vi.fn()} />)
+
+        await screen.findByText('Trip to Cairo')
+        expect(screen.queryByText('Empty chat')).not.toBeInTheDocument()
     })
 
     it('filters the conversation list using the search box', async () => {

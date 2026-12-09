@@ -89,10 +89,14 @@ export default function App({ onLogout }) {
     const [pending, setPending] = useState([]);
 
     // The conversation ends with a user message and its reply: it can be regenerated or edited
+    // Empty conversations stay hidden, except the open one
+    const visibleConversations = conversations.filter(
+        (c) => c.messageCount !== 0 || c.id === activeId
+    );
     const filteredConversations = search.trim()
-        ? conversations.filter((c) =>
+        ? visibleConversations.filter((c) =>
             c.title.toLowerCase().includes(search.trim().toLowerCase()))
-        : conversations;
+        : visibleConversations;
 
     const groupedConversations = groupConversations(filteredConversations);
 
@@ -179,19 +183,15 @@ export default function App({ onLogout }) {
         }
     }
 
-    async function newConversation() {
+    // A new chat only clears the screen. The conversation is created with its first message
+    // (see send), so no empty "New conversation" is saved.
+    function newConversation() {
         abortRef.current?.abort();
         setError('');
         setEditingMessage(false);
         setSidebarOpen(false);
-        try {
-            const conv = await createConversation();
-            setActiveId(conv.id);
-            setMessages([]);
-            await refreshList();
-        } catch (err) {
-            setError(err.message);
-        }
+        setActiveId(null);
+        setMessages([]);
     }
 
     async function removeConversation(id) {
@@ -607,7 +607,7 @@ export default function App({ onLogout }) {
             )}
             {historyOpen && (
                 <History
-                    conversations={conversations}
+                    conversations={visibleConversations}
                     activeId={activeId}
                     onOpen={(id) => {
                         setHistoryOpen(false);
