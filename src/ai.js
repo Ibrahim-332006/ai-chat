@@ -72,7 +72,7 @@ async function* mockStream(messages, signal) {
 // messages: [{ role, content: string, files?: [{ kind, mime, name, data: Buffer }] }]
 async function askAI(messages, { instructions = '' } = {}) {
     if (config.ai.provider === 'custom') {
-        return custom.askCustom(toPlainText(messages),undefined,instructions);
+        return custom.askCustom(toPlainText(messages), undefined, instructions);
     }
     if (!client) return mockAI(toPlainText(messages));
 

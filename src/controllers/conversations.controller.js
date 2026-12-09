@@ -101,7 +101,7 @@ async function postMessageStream(req, res) {
         // The client stopped the reply: save nothing
         if (sse.signal.aborted) return;
         // Save only if the reply completed (nothing is saved on error or disconnect)
-        store.addExchange(conversation.id, req.user.id, message, full,files);
+        store.addExchange(conversation.id, req.user.id, message, full, files);
         sse.send('done', {});
     } catch (err) {
         sse.sendError(err);
