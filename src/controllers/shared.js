@@ -20,6 +20,34 @@ function parseMessage(body) {
     }
     return result.data.message;
 }
+const MAX_ATTACHMENTS = 4;
+
+// A new message: text, files (ids from POST /api/attachments), or both
+const sendSchema = z.object({
+    message: z
+        .string({ invalid_type_error: 'message must be a string' })
+        .trim()
+        .max(2000, 'message is too long (max 2000)')
+        .default(''),
+    attachmentIds: z
+        .array(z.string({ invalid_type_error: 'attachmentIds must be a list of ids' }), {
+            invalid_type_error: 'attachmentIds must be a list of ids',
+        })
+        .max(MAX_ATTACHMENTS, `too many attachments (max ${MAX_ATTACHMENTS})`)
+        .default([]),
+});
+
+function parseSend(body) {
+    const result = sendSchema.safeParse(body ?? {});
+    if (!result.success) {
+        throw new HttpError(400, result.error.issues[0].message);
+    }
+    const { message, attachmentIds } = result.data;
+    if (!message && attachmentIds.length === 0) {
+        throw new HttpError(400, 'message is required');
+    }
+    return { message, attachmentIds: [...new Set(attachmentIds)] };
+}
 
 // Opens an SSE response and returns helpers. The caller must call close() when done.
 function openSse(res) {
@@ -52,4 +80,4 @@ function openSse(res) {
     return { signal: controller.signal, send, sendError, close };
 }
 
-module.exports = { parseMessage, openSse };
+module.exports = { parseMessage, parseSend, openSse };

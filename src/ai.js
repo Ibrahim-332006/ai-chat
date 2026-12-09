@@ -16,6 +16,41 @@ function systemPrompt(instructions) {
         : SYSTEM;
 }
 
+// A text file is pasted into the message between two marker lines
+function textFile(file) {
+    return `--- file: ${file.name} ---\n${file.data.toString('utf8')}\n--- end of file ---`;
+}
+
+// Claude reads images and PDF directly: each file becomes a content block before the text
+function fileBlock(file) {
+    if (file.kind === 'text') return { type: 'text', text: textFile(file) };
+    const source = { type: 'base64', media_type: file.mime, data: file.data.toString('base64') };
+    return { type: file.kind === 'pdf' ? 'document' : 'image', source };
+}
+
+function toAnthropic(messages) {
+    return messages.map(({ role, content, files = [] }) => {
+        if (!files.length) return { role, content };
+        const blocks = files.map(fileBlock);
+        if (content) blocks.push({ type: 'text', text: content });
+        return { role, content: blocks };
+    });
+}
+
+function describeFile(file) {
+    if (file.kind === 'text') return textFile(file);
+    return `[attached ${file.kind === 'pdf' ? 'PDF' : 'image'}: ${file.name}]`;
+}
+
+// The custom model and the mock only take text: text files are pasted in,
+// images and PDF are only named
+function toPlainText(messages) {
+    return messages.map(({ role, content, files = [] }) => ({
+        role,
+        content: [...files.map(describeFile), content].filter(Boolean).join('\n\n'),
+    }));
+}
+
 function mockText(messages) {
     const last = messages[messages.length - 1];
     return `You said: "${last.content}". This is a simulated answer (no API key set). Context: ${messages.length} message(s).`;
@@ -34,18 +69,18 @@ async function* mockStream(messages, signal) {
     }
 }
 
-// messages: [{ role: 'user' | 'assistant', content: string }]
+// messages: [{ role, content: string, files?: [{ kind, mime, name, data: Buffer }] }]
 async function askAI(messages, { instructions = '' } = {}) {
     if (config.ai.provider === 'custom') {
-        return custom.askCustom(messages, undefined, instructions);
+        return custom.askCustom(toPlainText(messages),undefined,instructions);
     }
-    if (!client) return mockAI(messages);
+    if (!client) return mockAI(toPlainText(messages));
 
     const response = await client.messages.create({
         model: MODEL,
         max_tokens: 1024,
         system: systemPrompt(instructions),
-        messages,
+        messages: toAnthropic(messages),
     });
 
     return response.content
@@ -57,12 +92,12 @@ async function askAI(messages, { instructions = '' } = {}) {
 // Yields text pieces as they arrive
 async function* streamAI(messages, signal, { instructions = '' } = {}) {
     if (config.ai.provider === 'custom') {
-        yield* custom.streamCustom(messages, signal, instructions);
+        yield* custom.streamCustom(toPlainText(messages), signal, instructions);
         return;
     }
 
     if (!client) {
-        yield* mockStream(messages, signal);
+        yield* mockStream(toPlainText(messages), signal);
         return;
     }
 
@@ -71,7 +106,7 @@ async function* streamAI(messages, signal, { instructions = '' } = {}) {
             model: MODEL,
             max_tokens: 1024,
             system: systemPrompt(instructions),
-            messages,
+            messages: toAnthropic(messages),
             stream: true,
         },
         { signal }
