@@ -18,6 +18,7 @@ import Settings from './Settings';
 import Logo from './Logo';
 import History from './History';
 import Attachments, { PendingFiles } from './Attachments';
+import Camera from './Camera';
 import { ACCEPT, MAX_FILES, checkFile } from './files';
 import { groupConversations } from './groups';
 import { getTheme, setTheme } from './theme';
@@ -87,6 +88,8 @@ export default function App({ onLogout }) {
     const fileKeyRef = useRef(0);
     // Files picked for the next message: { key, file, type, kind, name, size, previewUrl, status, id, error, controller }
     const [pending, setPending] = useState([]);
+    const cameraInputRef = useRef(null);
+    const [cameraOpen, setCameraOpen] = useState(false);
 
     // The conversation ends with a user message and its reply: it can be regenerated or edited
     // Empty conversations stay hidden, except the open one
@@ -315,6 +318,10 @@ export default function App({ onLogout }) {
     function pickFiles(e) {
         const picked = [...e.target.files];
         e.target.value = ''; // lets the same file be picked again after removing it
+        addFiles(picked);
+    }
+
+    function addFiles(picked) {
         const room = MAX_FILES - pending.length;
         if (picked.length > room) setError(`You can attach up to ${MAX_FILES} files`);
 
@@ -360,6 +367,18 @@ export default function App({ onLogout }) {
         if (item.status === 'uploading') item.controller.abort();
         // The server also removes unsent files after 24 hours, so a failed delete is harmless
         else if (item.status === 'ready') deleteAttachment(item.id).catch(() => { });
+    }
+
+    // Phones open their own camera app from a file input; desktops get the live preview dialog
+    function openCamera() {
+        if (window.matchMedia?.('(pointer: coarse)').matches) cameraInputRef.current?.click();
+        else setCameraOpen(true);
+    }
+
+    // A photo from the dialog is checked and uploaded like any picked file
+    function takePhoto(file) {
+        setCameraOpen(false);
+        addFiles([file]);
     }
 
     // editedText is undefined for a plain regenerate
@@ -733,6 +752,8 @@ export default function App({ onLogout }) {
 
                 <PendingFiles files={pending} onRemove={removePending} />
 
+                {cameraOpen && <Camera onCapture={takePhoto} onClose={() => setCameraOpen(false)} />}
+
                 <form className="composer" onSubmit={send}>
                     <input
                         ref={fileInputRef}
@@ -759,6 +780,34 @@ export default function App({ onLogout }) {
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
                             />
+                        </svg>
+                    </button>
+                    <input
+                        ref={cameraInputRef}
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        hidden
+                        onChange={pickFiles}
+                    />
+                    <button
+                        type="button"
+                        className="composer-btn attach"
+                        aria-label="Take a photo"
+                        title="Take a photo"
+                        disabled={sending || editingMessage || pending.length >= MAX_FILES}
+                        onClick={openCamera}
+                    >
+                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path
+                                d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            />
+                            <circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
                         </svg>
                     </button>
 

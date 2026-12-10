@@ -261,4 +261,20 @@ describe('App', () => {
         expect(screen.getByText('Uploading…')).toBeInTheDocument()
         expect(screen.getByRole('button', { name: /send message/i })).toBeDisabled()
     })
+
+    it('opens and closes the camera dialog from the camera button', async () => {
+        mockEmptyList()
+        // No camera in jsdom: the dialog shows its "not available" message
+        Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true })
+        const user = userEvent.setup()
+        render(<App onLogout={vi.fn()} />)
+        await screen.findByText(/start a conversation/i)
+
+        await user.click(screen.getByRole('button', { name: /take a photo/i }))
+        expect(screen.getByRole('dialog', { name: /take a photo/i })).toBeInTheDocument()
+
+        await user.click(screen.getByRole('button', { name: 'Cancel' }))
+        expect(screen.queryByRole('dialog', { name: /take a photo/i })).not.toBeInTheDocument()
+        delete navigator.mediaDevices
+    })
 })
