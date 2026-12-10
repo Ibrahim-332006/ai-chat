@@ -124,4 +124,29 @@ describe('Auth', () => {
         expect(document.documentElement.dataset.theme).toBe('dark')
         expect(screen.getByRole('button', { name: /switch to light theme/i })).toBeInTheDocument()
     })
+
+    it('shows a spinner and keeps the button busy while logging in', async () => {
+        // A login that never finishes, so the busy state stays on screen
+        vi.spyOn(api, 'login').mockReturnValue(new Promise(() => { }))
+        const user = userEvent.setup()
+        const { container } = render(<Auth onAuth={vi.fn()} />)
+
+        await user.type(screen.getByPlaceholderText(/email/i), 'me@x.com')
+        await user.type(screen.getByPlaceholderText(/password/i), 'secret123')
+        await user.click(screen.getByRole('button', { name: /log\s*in/i }))
+
+        const busyButton = await screen.findByRole('button', { name: /logging in/i })
+        expect(busyButton).toBeDisabled()
+        expect(busyButton).toHaveAttribute('aria-busy', 'true')
+        expect(container.querySelector('.auth-spinner')).toBeInTheDocument()
+    })
+
+    it('keeps focus on the switch button after changing the form', async () => {
+        const user = userEvent.setup()
+        render(<Auth onAuth={vi.fn()} />)
+
+        await user.click(screen.getByRole('button', { name: /sign\s*up/i }))
+
+        expect(screen.getByRole('button', { name: /already have an account/i })).toHaveFocus()
+    })
 })

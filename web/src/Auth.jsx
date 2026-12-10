@@ -50,6 +50,12 @@ export default function Auth({ onAuth }) {
 
   return (
     <div className="auth">
+      <div className="auth-glow" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
+
       <button
         type="button"
         className="auth-theme"
@@ -57,7 +63,10 @@ export default function Auth({ onAuth }) {
         title={dark ? 'Light theme' : 'Dark theme'}
         onClick={toggleTheme}
       >
-        {dark ? '☀' : '☾'}
+        {/* A new key on each switch replays the icon's turn animation */}
+        <span key={dark ? 'sun' : 'moon'} className="auth-theme-icon" aria-hidden="true">
+          {dark ? '☀' : '☾'}
+        </span>
       </button>
 
       <form className="auth-card" onSubmit={submit}>
@@ -66,57 +75,63 @@ export default function Auth({ onAuth }) {
           <span>AxI</span>
         </div>
         <p className="auth-tagline">Your AI chat assistant</p>
-        <h1>{isLogin ? 'Log in' : 'Create account'}</h1>
 
-        <div className="auth-field">
-          <label htmlFor="auth-email">Email</label>
-          <input
-            id="auth-email"
-            type="email"
-            placeholder="Enter your email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </div>
+        {/* key={mode} remounts this part on Log in / Sign up, so its fade-in plays again.
+            The switch button stays outside it, so it keeps keyboard focus */}
+        <div className="auth-body" key={mode}>
+          <h1>{isLogin ? 'Log in' : 'Create account'}</h1>
 
-        <div className="auth-field">
-          <label htmlFor="auth-password">Password</label>
-          <div className="password-wrap">
+          <div className="auth-field">
+            <label htmlFor="auth-email">Email</label>
             <input
-              id="auth-password"
-              type={showPassword ? 'text' : 'password'}
-              placeholder="Enter your password"
-              autoComplete={isLogin ? 'current-password' : 'new-password'}
-              aria-describedby={isLogin ? undefined : 'auth-password-hint'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              minLength={isLogin ? undefined : 8}
+              id="auth-email"
+              type="email"
+              placeholder="Enter your email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               required
             />
-            <button
-              type="button"
-              className="password-toggle"
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              aria-controls="auth-password"
-              onClick={() => setShowPassword((v) => !v)}
-            >
-              {showPassword ? 'Hide' : 'Show'}
-            </button>
           </div>
-          {!isLogin && <small id="auth-password-hint">At least 8 characters.</small>}
+
+          <div className="auth-field">
+            <label htmlFor="auth-password">Password</label>
+            <div className="password-wrap">
+              <input
+                id="auth-password"
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Enter your password"
+                autoComplete={isLogin ? 'current-password' : 'new-password'}
+                aria-describedby={isLogin ? undefined : 'auth-password-hint'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                minLength={isLogin ? undefined : 8}
+                required
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-controls="auth-password"
+                onClick={() => setShowPassword((v) => !v)}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
+            {!isLogin && <small id="auth-password-hint">At least 8 characters.</small>}
+          </div>
+
+          {error && (
+            <div className="error" role="alert">
+              {error}
+            </div>
+          )}
+
+          <button type="submit" disabled={busy} aria-busy={busy}>
+            {busy && <span className="auth-spinner" aria-hidden="true" />}
+            {busy ? (isLogin ? 'Logging in…' : 'Creating account…') : isLogin ? 'Log in' : 'Sign up'}
+          </button>
         </div>
-
-        {error && (
-          <div className="error" role="alert">
-            {error}
-          </div>
-        )}
-
-        <button type="submit" disabled={busy}>
-          {busy ? (isLogin ? 'Logging in…' : 'Creating account…') : isLogin ? 'Log in' : 'Sign up'}
-        </button>
 
         <button type="button" className="link" onClick={switchMode}>
           {isLogin ? "Don't have an account? " : 'Already have an account? '}
