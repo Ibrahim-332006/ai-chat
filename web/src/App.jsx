@@ -19,8 +19,10 @@ import Logo from './Logo';
 import History from './History';
 import Attachments, { PendingFiles } from './Attachments';
 import Camera from './Camera';
+import Menu from './Menu';
 import { ACCEPT, MAX_FILES, checkFile } from './files';
 import { groupConversations } from './groups';
+import { conversationToMarkdown, exportFileName, getPins, savePins } from './sidebar';
 import { getTheme, setTheme } from './theme';
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
@@ -77,6 +79,7 @@ export default function App({ onLogout }) {
     const [theme, setThemeChoice] = useState(getTheme);
     const [email, setEmail] = useState('');
     const [search, setSearch] = useState('');
+    const [pins, setPins] = useState(getPins);
     const abortRef = useRef(null);
     const bottomRef = useRef(null);
 
@@ -101,7 +104,12 @@ export default function App({ onLogout }) {
             c.title.toLowerCase().includes(search.trim().toLowerCase()))
         : visibleConversations;
 
-    const groupedConversations = groupConversations(filteredConversations);
+    // Pinned conversations go first in their own group; the rest keep their date groups
+    const pinnedConversations = filteredConversations.filter((c) => pins.includes(c.id));
+    const groupedConversations = [
+        ...(pinnedConversations.length ? [{ label: 'Pinned', items: pinnedConversations }] : []),
+        ...groupConversations(filteredConversations.filter((c) => !pins.includes(c.id))),
+    ];
 
     const canRegenerate =
         !sending &&
@@ -201,6 +209,7 @@ export default function App({ onLogout }) {
         if (!window.confirm('Delete this conversation? This cannot be undone.')) return;
         try {
             await deleteConversation(id);
+            if (pins.includes(id)) updatePins(pins.filter((p) => p !== id));
             if (id === activeId) {
                 abortRef.current?.abort();
                 setEditingMessage(false);
@@ -236,6 +245,35 @@ export default function App({ onLogout }) {
         try {
             await renameConversation(id, title);
             await refreshList();
+        } catch (err) {
+            setError(err.message);
+        }
+    }
+
+    // Pins live in this browser only (the server has no pin field)
+    function updatePins(next) {
+        savePins(next);
+        setPins(next);
+    }
+
+    function togglePin(id) {
+        updatePins(pins.includes(id) ? pins.filter((p) => p !== id) : [id, ...pins]);
+    }
+
+    // Downloads the whole conversation as a .md file, built in the browser from the saved messages
+    async function exportConversation(id) {
+        try {
+            const conversation = await getConversation(id);
+            const blob = new Blob([conversationToMarkdown(conversation)], { type: 'text/markdown' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = exportFileName(conversation.title);
+            document.body.append(link);
+            link.click();
+            link.remove();
+            // Freed on the next tick, after the browser has started the download
+            setTimeout(() => URL.revokeObjectURL(url), 0);
         } catch (err) {
             setError(err.message);
         }
@@ -498,7 +536,6 @@ export default function App({ onLogout }) {
                 >
                     History
                 </button>
-                <div className="search-wrap"></div>
                 <div className="search-wrap">
                     <input
                         ref={searchRef}
@@ -576,6 +613,23 @@ export default function App({ onLogout }) {
                                                 >
                                                     ×
                                                 </button>
+                                                <Menu
+                                                    label="More options"
+                                                    icon="⋯"
+                                                    buttonClassName="icon"
+                                                    items={[
+                                                        {
+                                                            label: pins.includes(c.id) ? 'Unpin' : 'Pin',
+                                                            icon: '📌',
+                                                            onSelect: () => togglePin(c.id),
+                                                        },
+                                                        {
+                                                            label: 'Export as Markdown',
+                                                            icon: '⤓',
+                                                            onSelect: () => exportConversation(c.id),
+                                                        },
+                                                    ]}
+                                                />
                                             </>
                                         )}
                                     </li>

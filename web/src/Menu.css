@@ -1,0 +1,89 @@
+.popmenu {
+  display: flex;
+}
+
+/* width must match MENU_WIDTH in Menu.jsx */
+.popmenu-list {
+  position: fixed;
+  z-index: 30;
+  box-sizing: border-box;
+  width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  transform-origin: top right;
+  animation: popmenu-in 0.16s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.popmenu-list.above {
+  transform-origin: bottom right;
+  animation-name: popmenu-in-up;
+}
+
+.popmenu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.popmenu-item:hover,
+.popmenu-item:focus-visible {
+  outline: none;
+  background: var(--hover);
+}
+
+.popmenu-item:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent-soft);
+}
+
+.popmenu-item.danger {
+  color: var(--danger);
+}
+
+.popmenu-item-icon {
+  width: 18px;
+  display: inline-grid;
+  place-items: center;
+  opacity: 0.8;
+}
+
+@keyframes popmenu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+
+@keyframes popmenu-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popmenu-list {
+    animation: none;
+  }
+
+  .popmenu-item {
+    transition: none;
+  }
+}

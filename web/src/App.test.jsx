@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -276,5 +276,55 @@ describe('App', () => {
         await user.click(screen.getByRole('button', { name: 'Cancel' }))
         expect(screen.queryByRole('dialog', { name: /take a photo/i })).not.toBeInTheDocument()
         delete navigator.mediaDevices
+    })
+
+    it('pins a conversation to the top and remembers it', async () => {
+        vi.spyOn(api, 'listConversations').mockResolvedValue([
+            { id: 'a', title: 'Trip to Cairo', createdAt: '', updatedAt: '', messageCount: 2 },
+            { id: 'b', title: 'Recipe ideas', createdAt: '', updatedAt: '', messageCount: 2 },
+        ])
+        const user = userEvent.setup()
+        render(<App onLogout={vi.fn()} />)
+        await screen.findByText('Recipe ideas')
+
+        await user.click(screen.getAllByRole('button', { name: /more options/i })[1])
+        await user.click(screen.getByRole('menuitem', { name: /^pin$/i }))
+
+        const pinned = screen.getByRole('heading', { name: 'Pinned' }).closest('section')
+        expect(within(pinned).getByText('Recipe ideas')).toBeInTheDocument()
+        expect(within(pinned).queryByText('Trip to Cairo')).not.toBeInTheDocument()
+        expect(JSON.parse(localStorage.getItem('axi-pins'))).toEqual(['b'])
+        localStorage.removeItem('axi-pins')
+    })
+
+    it('exports a conversation as a Markdown file from its menu', async () => {
+        vi.spyOn(api, 'listConversations').mockResolvedValue([
+            { id: 'a', title: 'Trip to Cairo', createdAt: '', updatedAt: '', messageCount: 2 },
+        ])
+        vi.spyOn(api, 'getConversation').mockResolvedValue({
+            id: 'a',
+            title: 'Trip to Cairo',
+            messages: [
+                { role: 'user', content: 'Hi' },
+                { role: 'assistant', content: 'Hello!' },
+            ],
+        })
+        // jsdom has no object URLs and cannot download, so both are replaced here
+        URL.createObjectURL = vi.fn(() => 'blob:export')
+        URL.revokeObjectURL = vi.fn()
+        const downloads = []
+        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
+            downloads.push(this.download)
+        })
+        const user = userEvent.setup()
+        render(<App onLogout={vi.fn()} />)
+        await screen.findByText('Trip to Cairo')
+
+        await user.click(screen.getByRole('button', { name: /more options/i }))
+        await user.click(screen.getByRole('menuitem', { name: /export as markdown/i }))
+
+        await waitFor(() => expect(downloads).toEqual(['Trip to Cairo.md']))
+        expect(api.getConversation).toHaveBeenCalledWith('a')
+        expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob))
     })
 })
