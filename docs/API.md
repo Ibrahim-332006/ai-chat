@@ -304,3 +304,4 @@ Removes a file that was not sent yet. Response `204` (no body). `404` if it does
 - Handle `429` by showing a message and letting the user retry later.
 - Upload each file first with `POST /api/attachments`, then send the returned ids in `attachmentIds`. Browsers on Windows can report `.csv` as `application/vnd.ms-excel` and `.md` with no type, so set `X-File-Type` from the file extension.
 - An `<img src>` cannot send the token, so fetch files with `fetch` and show them with `URL.createObjectURL`.
+- There is no bulk endpoint. Settings → Data exports and deletes all conversations one request at a time with `GET` and `DELETE /api/conversations/:id`. These requests count against `RATE_LIMIT_PER_MIN`, so with many conversations a `429` can stop it part-way. The conversations already deleted stay deleted, and the error is shown in Settings.

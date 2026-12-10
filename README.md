@@ -61,11 +61,19 @@ Then open http://localhost:5173. The dev server proxies `/api` to the backend on
 What the web app does:
 
 - Streaming replies with a Stop button, and regenerate or edit of the last message
-- Conversation list grouped by date, search (Ctrl+K / Cmd+K), rename, delete, a full History dialog and a collapsible sidebar
-- File attachments: images, PDF and text files (up to 4 per message), with upload progress and an error per file
-- Your own instructions for the AI in Settings, and a light / dark / system theme
+- Conversation list grouped by date, search (Ctrl+K / Cmd+K) and a full History dialog
+- A menu on each conversation: rename, pin, export as Markdown and delete (pins are saved in this browser only)
+- A collapsible desktop sidebar that leaves a rail of icons: expand, new chat, search, History, account and Settings
+- File attachments: images, PDF and text files (up to 4 per message), with upload progress and an error per file, plus a camera button for photos
+- Settings with four tabs:
+    - **General:** one icon that cycles the theme (System → Light → Dark), text size and message spacing
+    - **Personalization:** your own instructions for the AI, with ready-made templates
+    - **Data:** export all conversations as Markdown, unpin all, and delete all (only after typing `DELETE`)
+    - **Account:** your email and log out
+- An account menu in the sidebar footer (keyboard shortcuts, theme, log out) and a keyboard shortcuts dialog (Ctrl+/ / Cmd+/)
+- Theme, text size, spacing and the collapsed sidebar are remembered in this browser
 - No empty conversations: a chat is saved only when its first message is sent
-- Works on mobile (the sidebar becomes a drawer)
+- Works on mobile (the sidebar becomes a drawer) and respects the reduced-motion setting
 
 For the API contract (endpoints, errors, SSE events), see [docs/API.md](docs/API.md).
 
@@ -142,9 +150,9 @@ docs/API.md                         # Full API reference
 - [x] **Phase 3**: Streaming (SSE)
 - [x] **Phase 4**: Database (SQLite via `node:sqlite`, users/sessions/conversations/messages)
 - [x] **Phase 5**: Auth (scrypt password hashing, random session tokens stored hashed — not JWT)
-- [x] **Phase 6**: Quality (tests, lint, logging, Prettier) — backend (63 tests) and frontend (65 tests)
+- [x] **Phase 6**: Quality (tests, lint, logging, Prettier) — backend (63 tests) and frontend (92 tests)
 - [ ] **Phase 7**: DevOps — CI done (GitHub Actions on `main`, `feat/**` and pull requests to `main`: lint, format check, tests, build); Docker and deploy still to do
-- [ ] **Phase 8**: Advanced features — in progress (search, file attachments)
+- [ ] **Phase 8**: Advanced features — in progress (search, file attachments, camera, conversation menu with pins and Markdown export, redesigned Settings, keyboard shortcuts, collapsed sidebar rail)
 
 ## Security
 
