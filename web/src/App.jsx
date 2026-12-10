@@ -599,25 +599,17 @@ export default function App({ onLogout }) {
                                                 >
                                                     {c.title}
                                                 </button>
-                                                <button
-                                                    className="icon"
-                                                    aria-label="Rename conversation"
-                                                    onClick={() => startRename(c)}
-                                                >
-                                                    ✎
-                                                </button>
-                                                <button
-                                                    className="icon"
-                                                    aria-label="Delete conversation"
-                                                    onClick={() => removeConversation(c.id)}
-                                                >
-                                                    ×
-                                                </button>
+                                                {/* Rename, pin, export and delete all live in one menu, so the title gets the room */}
                                                 <Menu
                                                     label="More options"
                                                     icon="⋯"
                                                     buttonClassName="icon"
                                                     items={[
+                                                        {
+                                                            label: 'Rename',
+                                                            icon: '✎',
+                                                            onSelect: () => startRename(c),
+                                                        },
                                                         {
                                                             label: pins.includes(c.id) ? 'Unpin' : 'Pin',
                                                             icon: '📌',
@@ -627,6 +619,12 @@ export default function App({ onLogout }) {
                                                             label: 'Export as Markdown',
                                                             icon: '⤓',
                                                             onSelect: () => exportConversation(c.id),
+                                                        },
+                                                        {
+                                                            label: 'Delete',
+                                                            icon: '🗑',
+                                                            danger: true,
+                                                            onSelect: () => removeConversation(c.id),
                                                         },
                                                     ]}
                                                 />
@@ -731,10 +729,9 @@ export default function App({ onLogout }) {
 
                 <div className="messages">
                     {messages.length === 0 && (
-                        <div className="empty-state">
+                        // Only the logo is shown; screen readers still hear the name
+                        <div className="empty-state" role="img" aria-label="AxI">
                             <Logo size={64} />
-                            <h1 className="empty-title">AxI</h1>
-                            <p className="empty">Start a conversation by sending a message.</p>
                         </div>
                     )}
                     {messages.map((m, i) => {

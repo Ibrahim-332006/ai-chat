@@ -26,7 +26,7 @@ describe('App', () => {
         mockEmptyList()
         render(<App onLogout={vi.fn()} />)
 
-        expect(await screen.findByText(/start a conversation/i)).toBeInTheDocument()
+        expect(await screen.findByRole('img', { name: 'AxI' })).toBeInTheDocument()
     })
 
     it('starts a new chat without saving an empty conversation', async () => {
@@ -35,11 +35,11 @@ describe('App', () => {
         const user = userEvent.setup()
         render(<App onLogout={vi.fn()} />)
 
-        await screen.findByText(/start a conversation/i)
+        await screen.findByText('me@x.com')
         await user.click(screen.getByRole('button', { name: /new\s*chat/i }))
 
         expect(createMock).not.toHaveBeenCalled()
-        expect(screen.getByText(/start a conversation/i)).toBeInTheDocument()
+        expect(screen.getByRole('img', { name: 'AxI' })).toBeInTheDocument()
     })
 
     it('hides empty conversations in the sidebar', async () => {
@@ -107,7 +107,8 @@ describe('App', () => {
         render(<App onLogout={vi.fn()} />)
 
         await screen.findByText('Trip to Cairo')
-        await user.click(screen.getByRole('button', { name: /delete conversation/i }))
+        await user.click(screen.getByRole('button', { name: /more options/i }))
+        await user.click(screen.getByRole('menuitem', { name: /^delete$/i }))
 
         expect(window.confirm).toHaveBeenCalledTimes(1)
         expect(deleteMock).not.toHaveBeenCalled()
@@ -123,7 +124,8 @@ describe('App', () => {
         render(<App onLogout={vi.fn()} />)
 
         await screen.findByText('Trip to Cairo')
-        await user.click(screen.getByRole('button', { name: /delete conversation/i }))
+        await user.click(screen.getByRole('button', { name: /more options/i }))
+        await user.click(screen.getByRole('menuitem', { name: /^delete$/i }))
 
         await waitFor(() => expect(deleteMock).toHaveBeenCalledWith('a'))
     })
@@ -190,7 +192,7 @@ describe('App', () => {
         const sendMock = vi.spyOn(api, 'sendMessageStream').mockResolvedValue()
         const user = userEvent.setup()
         const { container } = render(<App onLogout={vi.fn()} />)
-        await screen.findByText(/start a conversation/i)
+        await screen.findByText('me@x.com')
 
         const note = new File(['buy milk'], 'notes.txt', { type: 'text/plain' })
         await user.upload(container.querySelector('input[type="file"]'), note)
@@ -213,7 +215,7 @@ describe('App', () => {
         const uploadMock = vi.spyOn(api, 'uploadAttachment')
         const user = userEvent.setup()
         const { container } = render(<App onLogout={vi.fn()} />)
-        await screen.findByText(/start a conversation/i)
+        await screen.findByText('me@x.com')
 
         const big = new File(['x'], 'big.txt', { type: 'text/plain' })
         Object.defineProperty(big, 'size', { value: 200 * 1024 })
@@ -236,7 +238,7 @@ describe('App', () => {
         const deleteMock = vi.spyOn(api, 'deleteAttachment').mockResolvedValue(null)
         const user = userEvent.setup()
         const { container } = render(<App onLogout={vi.fn()} />)
-        await screen.findByText(/start a conversation/i)
+        await screen.findByText('me@x.com')
 
         const note = new File(['buy milk'], 'notes.txt', { type: 'text/plain' })
         await user.upload(container.querySelector('input[type="file"]'), note)
@@ -252,7 +254,7 @@ describe('App', () => {
         vi.spyOn(api, 'uploadAttachment').mockReturnValue(new Promise(() => { }))
         const user = userEvent.setup()
         const { container } = render(<App onLogout={vi.fn()} />)
-        await screen.findByText(/start a conversation/i)
+        await screen.findByText('me@x.com')
 
         const note = new File(['buy milk'], 'notes.txt', { type: 'text/plain' })
         await user.upload(container.querySelector('input[type="file"]'), note)
@@ -268,7 +270,7 @@ describe('App', () => {
         Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true })
         const user = userEvent.setup()
         render(<App onLogout={vi.fn()} />)
-        await screen.findByText(/start a conversation/i)
+        await screen.findByText('me@x.com')
 
         await user.click(screen.getByRole('button', { name: /take a photo/i }))
         expect(screen.getByRole('dialog', { name: /take a photo/i })).toBeInTheDocument()
@@ -295,6 +297,25 @@ describe('App', () => {
         expect(within(pinned).queryByText('Trip to Cairo')).not.toBeInTheDocument()
         expect(JSON.parse(localStorage.getItem('axi-pins'))).toEqual(['b'])
         localStorage.removeItem('axi-pins')
+    })
+
+    it('renames a conversation from its menu', async () => {
+        vi.spyOn(api, 'listConversations').mockResolvedValue([
+            { id: 'a', title: 'Trip to Cairo', createdAt: '', updatedAt: '', messageCount: 2 },
+        ])
+        const renameMock = vi.spyOn(api, 'renameConversation').mockResolvedValue({ id: 'a', title: 'Cairo plan' })
+        const user = userEvent.setup()
+        render(<App onLogout={vi.fn()} />)
+        await screen.findByText('Trip to Cairo')
+
+        await user.click(screen.getByRole('button', { name: /more options/i }))
+        await user.click(screen.getByRole('menuitem', { name: /^rename$/i }))
+        const box = screen.getByDisplayValue('Trip to Cairo')
+        expect(box).toHaveFocus()
+        await user.clear(box)
+        await user.type(box, 'Cairo plan{Enter}')
+
+        await waitFor(() => expect(renameMock).toHaveBeenCalledWith('a', 'Cairo plan'))
     })
 
     it('exports a conversation as a Markdown file from its menu', async () => {
