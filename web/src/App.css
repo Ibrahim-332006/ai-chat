@@ -894,8 +894,103 @@
 
 @media (max-width: 700px) {
   .sidebar-toggle,
-  .chat-toolbar {
+  .chat-toolbar,
+  .rail {
     display: none;
+  }
+}
+
+/* ---------- AxI: collapsed rail (desktop) ---------- */
+/* It grows from 0 while the sidebar slides out, so the chat moves in one smooth step */
+.rail {
+  flex: none;
+  box-sizing: border-box;
+  width: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 0;
+  overflow: hidden;
+  border-inline-end: 1px solid var(--border);
+  background: var(--bg-sidebar);
+  animation: rail-in 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.rail-button {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.rail-button:hover,
+.rail-button[aria-expanded='true'] {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.rail-button:active {
+  transform: scale(0.94);
+}
+
+.rail-bottom {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The panel icon flips when the sidebar is on the right, like .sidebar-toggle */
+[dir='rtl'] .rail > :first-child svg {
+  transform: scaleX(-1);
+}
+
+/* Each icon fades in a little after the one above it */
+.rail > * {
+  animation: rail-item 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+.rail > :nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.rail > :nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.rail > :nth-child(4) {
+  animation-delay: 120ms;
+}
+
+.rail > :nth-child(5) {
+  animation-delay: 160ms;
+}
+
+@keyframes rail-in {
+  from {
+    width: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes rail-item {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
 }
 
@@ -903,6 +998,19 @@
   .sidebar,
   .app.sidebar-collapsed .sidebar {
     transition: none;
+  }
+
+  .rail,
+  .rail > * {
+    animation: none;
+  }
+
+  .rail-button {
+    transition: none;
+  }
+
+  .rail-button:active {
+    transform: none;
   }
 }
 

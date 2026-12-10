@@ -11,6 +11,7 @@ Element.prototype.scrollIntoView = vi.fn()
 afterEach(() => {
     cleanup()
     vi.restoreAllMocks()
+    localStorage.removeItem('axi-sidebar')
 })
 
 beforeEach(() => {
@@ -211,6 +212,36 @@ describe('App', () => {
         expect(localStorage.getItem('axi-sidebar')).toBeNull()
         expect(screen.queryByRole('button', { name: /expand sidebar/i })).not.toBeInTheDocument()
         expect(screen.getByRole('button', { name: /collapse sidebar/i })).toHaveFocus()
+    })
+    it('keeps a rail of icons when collapsed, and its search opens the sidebar', async () => {
+        localStorage.setItem('axi-sidebar', 'collapsed')
+        mockEmptyList()
+        const user = userEvent.setup()
+        render(<App onLogout={vi.fn()} />)
+
+        await screen.findByText('me@x.com')
+        const rail = screen.getByRole('navigation', { name: /sidebar shortcuts/i })
+        await user.click(within(rail).getByRole('button', { name: /search conversations/i }))
+
+        expect(localStorage.getItem('axi-sidebar')).toBeNull()
+        expect(screen.queryByRole('navigation', { name: /sidebar shortcuts/i })).not.toBeInTheDocument()
+        expect(screen.getByPlaceholderText(/search conversations/i)).toHaveFocus()
+    })
+
+    it('opens the account menu and History from the rail', async () => {
+        localStorage.setItem('axi-sidebar', 'collapsed')
+        mockEmptyList()
+        const user = userEvent.setup()
+        render(<App onLogout={vi.fn()} />)
+
+        await screen.findByText('me@x.com')
+        const rail = screen.getByRole('navigation', { name: /sidebar shortcuts/i })
+        await user.click(within(rail).getByRole('button', { name: /account/i }))
+        expect(screen.getByRole('menuitem', { name: /keyboard shortcuts/i })).toBeInTheDocument()
+        await user.keyboard('{Escape}')
+
+        await user.click(within(rail).getByRole('button', { name: /^history$/i }))
+        expect(screen.getByRole('dialog', { name: /history/i })).toBeInTheDocument()
     })
     it('uploads a picked file and sends it with the message', async () => {
         mockEmptyList()

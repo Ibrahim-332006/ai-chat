@@ -62,6 +62,33 @@ function PanelIcon() {
         </svg>
     );
 }
+// Rail icons: same size and stroke as PanelIcon
+function PlusIcon() {
+    return (
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+        </svg>
+    );
+}
+
+function SearchIcon() {
+    return (
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.75" />
+            <path d="M16 16l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+        </svg>
+    );
+}
+
+function HistoryIcon() {
+    return (
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+            <path d="M6.5 3v4h4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M12 8v4l2.5 2" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+    );
+}
 export default function App({ onLogout }) {
     const [conversations, setConversations] = useState([]);
     const [activeId, setActiveId] = useState(null);
@@ -325,6 +352,24 @@ export default function App({ onLogout }) {
         flushSync(() => setCollapsed(next));
         (next ? expandRef : collapseRef).current?.focus();
     }
+    // Rail → Search: show the sidebar again and put the cursor in the search box (like Ctrl+K)
+    function expandAndSearch() {
+        saveSidebarCollapsed(false);
+        flushSync(() => setCollapsed(false));
+        searchRef.current?.focus();
+        searchRef.current?.select();
+    }
+
+    // The same account actions in the sidebar footer and in the collapsed rail
+    const accountItems = [
+        { label: 'Keyboard shortcuts', icon: '⌨', onSelect: () => setShortcutsOpen(true) },
+        {
+            label: isDarkTheme(theme) ? 'Light theme' : 'Dark theme',
+            icon: isDarkTheme(theme) ? '☀' : '☾',
+            onSelect: toggleTheme,
+        },
+        { label: 'Log out', icon: '⎋', onSelect: onLogout },
+    ];
 
     async function copyReply(text, index) {
         try {
@@ -687,19 +732,7 @@ export default function App({ onLogout }) {
                                 </span>
                             </>
                         }
-                        items={[
-                            {
-                                label: 'Keyboard shortcuts',
-                                icon: '⌨',
-                                onSelect: () => setShortcutsOpen(true),
-                            },
-                            {
-                                label: isDarkTheme(theme) ? 'Light theme' : 'Dark theme',
-                                icon: isDarkTheme(theme) ? '☀' : '☾',
-                                onSelect: toggleTheme,
-                            },
-                            { label: 'Log out', icon: '⎋', onSelect: onLogout },
-                        ]}
+                        items={accountItems}
                     />
                     <button
                         type="button"
@@ -712,7 +745,72 @@ export default function App({ onLogout }) {
                     </button>
                 </footer>
             </aside>
-
+            {/* Desktop only: a thin rail of icons stays where the collapsed sidebar was */}
+            {collapsed && (
+                <nav className="rail" aria-label="Sidebar shortcuts">
+                    <button
+                        ref={expandRef}
+                        type="button"
+                        className="rail-button"
+                        aria-label="Expand sidebar"
+                        aria-controls="sidebar"
+                        aria-expanded="false"
+                        title="Expand sidebar"
+                        onClick={toggleSidebar}
+                    >
+                        <PanelIcon />
+                    </button>
+                    <button
+                        type="button"
+                        className="rail-button"
+                        aria-label="New chat"
+                        title="New chat"
+                        onClick={newConversation}
+                    >
+                        <PlusIcon />
+                    </button>
+                    <button
+                        type="button"
+                        className="rail-button"
+                        aria-label="Search conversations"
+                        title={IS_MAC ? 'Search (⌘K)' : 'Search (Ctrl+K)'}
+                        onClick={expandAndSearch}
+                    >
+                        <SearchIcon />
+                    </button>
+                    <button
+                        type="button"
+                        className="rail-button"
+                        aria-label="History"
+                        aria-haspopup="dialog"
+                        title="History"
+                        onClick={() => setHistoryOpen(true)}
+                    >
+                        <HistoryIcon />
+                    </button>
+                    <div className="rail-bottom">
+                        <Menu
+                            label={email ? `Account: ${email}` : 'Account'}
+                            buttonClassName="rail-button"
+                            icon={
+                                <span className="account-avatar" aria-hidden="true">
+                                    {email.charAt(0).toUpperCase() || '?'}
+                                </span>
+                            }
+                            items={accountItems}
+                        />
+                        <button
+                            type="button"
+                            className="rail-button"
+                            aria-label="Settings"
+                            title="Settings"
+                            onClick={() => setSettingsOpen(true)}
+                        >
+                            ⚙
+                        </button>
+                    </div>
+                </nav>
+            )}
             {settingsOpen && (
                 <Settings
                     email={email}
@@ -743,6 +841,12 @@ export default function App({ onLogout }) {
             )}
             {shortcutsOpen && <Shortcuts onClose={() => setShortcutsOpen(false)} />}
             <main className="chat">
+                {/* Same drifting glow as the login page; it never catches clicks */}
+                <div className="chat-glow" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                </div>
                 <header className="topbar">
                     <button
                         className="menu"
@@ -752,39 +856,7 @@ export default function App({ onLogout }) {
                         ☰
                     </button>
                     <span className="topbar-brand">AxI</span>
-                    {/* Same drifting glow as the login page; it never catches clicks */}
-                    <div className="chat-glow" aria-hidden="true">
-                        <span />
-                        <span />
-                        <span />
-                    </div>
                 </header>
-
-                {collapsed && (
-                    <div className="chat-toolbar">
-                        <button
-                            ref={expandRef}
-                            type="button"
-                            className="settings-button"
-                            aria-label="Expand sidebar"
-                            aria-controls="sidebar"
-                            aria-expanded="false"
-                            title="Expand sidebar"
-                            onClick={toggleSidebar}
-                        >
-                            <PanelIcon />
-                        </button>
-                        <button
-                            type="button"
-                            className="settings-button"
-                            aria-label="New chat"
-                            title="New chat"
-                            onClick={newConversation}
-                        >
-                            +
-                        </button>
-                    </div>
-                )}
 
                 <div className="messages">
                     {messages.length === 0 && (
