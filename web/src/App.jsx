@@ -752,6 +752,12 @@ export default function App({ onLogout }) {
                         ☰
                     </button>
                     <span className="topbar-brand">AxI</span>
+                    {/* Same drifting glow as the login page; it never catches clicks */}
+                    <div className="chat-glow" aria-hidden="true">
+                        <span />
+                        <span />
+                        <span />
+                    </div>
                 </header>
 
                 {collapsed && (

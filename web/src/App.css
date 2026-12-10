@@ -511,8 +511,78 @@
   background: var(--bg-sidebar);
 }
 
+/* Same look as the login page: a soft navy glow from the top and slow drifting blobs */
 .chat {
-  background: var(--bg);
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(60rem 30rem at 50% -10%, var(--accent-soft), transparent 70%),
+    var(--bg);
+}
+
+/* z-index -1 inside .chat: behind the messages and the composer, above the page color */
+.chat-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.chat-glow span {
+  position: absolute;
+  width: 28rem;
+  height: 28rem;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.14;
+  filter: blur(72px);
+  animation: chat-drift 18s ease-in-out infinite alternate;
+}
+
+.chat-glow span:nth-child(1) {
+  top: -8rem;
+  left: -6rem;
+}
+
+.chat-glow span:nth-child(2) {
+  right: -8rem;
+  bottom: -10rem;
+  background: var(--focus);
+  animation-duration: 22s;
+  animation-delay: -6s;
+}
+
+.chat-glow span:nth-child(3) {
+  top: 40%;
+  left: 55%;
+  width: 18rem;
+  height: 18rem;
+  opacity: 0.1;
+  animation-duration: 26s;
+  animation-delay: -12s;
+}
+
+@keyframes chat-drift {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(4rem, 3rem) scale(1.15);
+  }
+}
+
+@media (max-width: 480px) {
+  .chat-glow span {
+    width: 18rem;
+    height: 18rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-glow span {
+    animation: none;
+  }
 }
 
 .new-chat {

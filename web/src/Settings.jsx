@@ -6,6 +6,7 @@ import './Settings.css'
 
 const MAX = 1000
 const THEME_LABELS = { system: 'System', light: 'Light', dark: 'Dark' }
+const THEME_ICONS = { system: '◐', light: '☀', dark: '☾' }
 const FONT_LABELS = { small: 'Small', default: 'Default', large: 'Large' }
 const DENSITY_LABELS = { comfortable: 'Comfortable', compact: 'Compact' }
 
@@ -66,6 +67,7 @@ export default function Settings({
   const [theme, setCurrentTheme] = useState(getTheme)
   const [fontSize, setFontSize] = useState(() => getPref('fontSize'))
   const [density, setDensity] = useState(() => getPref('density'))
+  const nextTheme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]
 
   const [text, setText] = useState('')
   const [savedText, setSavedText] = useState('')
@@ -131,6 +133,11 @@ export default function Settings({
   function chooseTheme(value) {
     setTheme(value)
     setCurrentTheme(value)
+  }
+
+  // One click moves to the next theme: System → Light → Dark → System
+  function cycleTheme() {
+    chooseTheme(nextTheme)
   }
 
   function chooseFontSize(value) {
@@ -246,26 +253,31 @@ export default function Settings({
             <>
               <fieldset className="settings-group">
                 <legend>Appearance</legend>
-                <div className="theme-cards">
-                  {THEMES.map((value) => (
-                    <label key={value} className={`theme-card ${theme === value ? 'selected' : ''}`.trim()}>
-                      <input
-                        type="radio"
-                        name="theme"
-                        value={value}
-                        checked={theme === value}
-                        onChange={() => chooseTheme(value)}
-                      />
-                      <span className={`theme-preview ${value}`} aria-hidden="true">
-                        <span className="preview-sidebar" />
-                        <span className="preview-main">
-                          <span className="preview-bubble" />
-                          <span className="preview-bubble user" />
-                        </span>
+                <div className="appearance-row">
+                  <button
+                    type="button"
+                    className="appearance-toggle"
+                    aria-label={`Theme: ${THEME_LABELS[theme]}. Switch to ${THEME_LABELS[nextTheme]}`}
+                    title={`Switch to ${THEME_LABELS[nextTheme]}`}
+                    onClick={cycleTheme}
+                  >
+                    {/* A new key on each switch replays the icon's turn animation, like the login page */}
+                    <span key={theme} className="appearance-icon" aria-hidden="true">
+                      {THEME_ICONS[theme]}
+                    </span>
+                  </button>
+                  <span className="appearance-text">
+                    <strong>{THEME_LABELS[theme]}</strong>
+                    <small>{theme === 'system' ? 'Following your device' : `Click to switch to ${THEME_LABELS[nextTheme]}`}</small>
+                  </span>
+                  {/* The three choices in order; the current one is highlighted */}
+                  <span className="appearance-steps" aria-hidden="true">
+                    {THEMES.map((value) => (
+                      <span key={value} className={value === theme ? 'current' : undefined}>
+                        {THEME_ICONS[value]}
                       </span>
-                      <span className="theme-card-label">{THEME_LABELS[value]}</span>
-                    </label>
-                  ))}
+                    ))}
+                  </span>
                 </div>
               </fieldset>
 

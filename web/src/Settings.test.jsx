@@ -36,19 +36,29 @@ describe('Settings', () => {
         const general = screen.getByRole('tab', { name: 'General' })
         expect(general).toHaveAttribute('aria-selected', 'true')
         expect(general).toHaveFocus()
-        expect(screen.getByRole('radio', { name: /system/i })).toBeChecked()
+        expect(screen.getByRole('button', { name: /theme: system/i })).toBeInTheDocument()
         await waitFor(() => expect(api.getMe).toHaveBeenCalled())
     })
 
-    it('applies and saves the chosen theme right away', async () => {
+    it('cycles System → Light → Dark with one button and saves each choice', async () => {
         const user = userEvent.setup()
         render(<Settings onClose={vi.fn()} />)
+        const toggle = screen.getByRole('button', { name: /theme: system/i })
 
-        await user.click(screen.getByText('Dark'))
+        await user.click(toggle)
+        expect(toggle).toHaveAccessibleName(/theme: light/i)
+        expect(document.documentElement.dataset.theme).toBe('light')
+        expect(localStorage.getItem('ibo-theme')).toBe('light')
 
-        expect(screen.getByRole('radio', { name: /dark/i })).toBeChecked()
+        await user.click(toggle)
+        expect(toggle).toHaveAccessibleName(/theme: dark/i)
         expect(document.documentElement.dataset.theme).toBe('dark')
         expect(localStorage.getItem('ibo-theme')).toBe('dark')
+
+        await user.click(toggle)
+        expect(toggle).toHaveAccessibleName(/theme: system/i)
+        expect(document.documentElement.dataset.theme).toBeUndefined()
+        expect(localStorage.getItem('ibo-theme')).toBeNull()
     })
 
     it('saves the text size and message spacing on this device', async () => {
