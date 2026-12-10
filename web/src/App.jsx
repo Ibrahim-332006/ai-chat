@@ -17,6 +17,7 @@ import './App.css';
 import Settings from './Settings';
 import Logo from './Logo';
 import History from './History';
+import Shortcuts from './Shortcuts';
 import Attachments, { PendingFiles } from './Attachments';
 import Camera from './Camera';
 import Menu from './Menu';
@@ -76,6 +77,7 @@ export default function App({ onLogout }) {
     const [collapsed, setCollapsed] = useState(getSidebarCollapsed);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [historyOpen, setHistoryOpen] = useState(false);
+    const [shortcutsOpen, setShortcutsOpen] = useState(false);
     const [theme, setThemeChoice] = useState(getTheme);
     const [email, setEmail] = useState('');
     const [search, setSearch] = useState('');
@@ -157,12 +159,20 @@ export default function App({ onLogout }) {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages]);
 
-    // Ctrl+K (⌘K on Mac) jumps to the conversation search
+    // Ctrl+K (⌘K on Mac) jumps to the conversation search; Ctrl+/ (⌘/) opens or closes the shortcuts list
     useEffect(() => {
         function onKeyDown(e) {
+            if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
             // e.code also works with non-Latin keyboard layouts (e.g. Arabic)
             const isK = e.key?.toLowerCase() === 'k' || e.code === 'KeyK';
-            if (!isK || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+            const isSlash = e.key === '/' || e.code === 'Slash';
+
+            if (isSlash) {
+                e.preventDefault();
+                setShortcutsOpen((open) => !open);
+                return;
+            }
+            if (!isK) return;
 
             e.preventDefault();
             // On mobile the sidebar is a closed drawer, so open it first
@@ -663,9 +673,34 @@ export default function App({ onLogout }) {
                     )}
                 </nav>
                 <footer className="sidebar-footer">
-                    <span className="account-email" dir="auto" title={email}>
-                        {email}
-                    </span>
+                    {/* Theme, shortcuts and log out live in the account menu; Settings keeps its own button */}
+                    <Menu
+                        label={email ? `Account: ${email}` : 'Account'}
+                        buttonClassName="account-button"
+                        icon={
+                            <>
+                                <span className="account-avatar" aria-hidden="true">
+                                    {email.charAt(0).toUpperCase() || '?'}
+                                </span>
+                                <span className="account-email" dir="auto">
+                                    {email}
+                                </span>
+                            </>
+                        }
+                        items={[
+                            {
+                                label: 'Keyboard shortcuts',
+                                icon: '⌨',
+                                onSelect: () => setShortcutsOpen(true),
+                            },
+                            {
+                                label: isDarkTheme(theme) ? 'Light theme' : 'Dark theme',
+                                icon: isDarkTheme(theme) ? '☀' : '☾',
+                                onSelect: toggleTheme,
+                            },
+                            { label: 'Log out', icon: '⎋', onSelect: onLogout },
+                        ]}
+                    />
                     <button
                         type="button"
                         className="settings-button"
@@ -674,18 +709,6 @@ export default function App({ onLogout }) {
                         onClick={() => setSettingsOpen(true)}
                     >
                         ⚙
-                    </button>
-                    <button
-                        type="button"
-                        className="settings-button"
-                        aria-label={isDarkTheme(theme) ? 'Switch to light theme' : 'Switch to dark theme'}
-                        title={isDarkTheme(theme) ? 'Light theme' : 'Dark theme'}
-                        onClick={toggleTheme}
-                    >
-                        {isDarkTheme(theme) ? '☀' : '☾'}
-                    </button>
-                    <button type="button" className="new-chat sidebar-logout" onClick={onLogout}>
-                        Log out
                     </button>
                 </footer>
             </aside>
@@ -718,6 +741,7 @@ export default function App({ onLogout }) {
                     onClose={() => setHistoryOpen(false)}
                 />
             )}
+            {shortcutsOpen && <Shortcuts onClose={() => setShortcutsOpen(false)} />}
             <main className="chat">
                 <header className="topbar">
                     <button

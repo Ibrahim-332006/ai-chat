@@ -141,16 +141,49 @@ describe('App', () => {
         expect(screen.getByRole('tab', { name: 'General' })).toHaveAttribute('aria-selected', 'true')
     })
 
-    it('calls onLogout when Log out is clicked', async () => {
+    it('logs out from the account menu', async () => {
         mockEmptyList()
         const onLogout = vi.fn()
         const user = userEvent.setup()
         render(<App onLogout={onLogout} />)
 
         await screen.findByText('me@x.com')
-        await user.click(screen.getByRole('button', { name: /log\s*out/i }))
+        await user.click(screen.getByRole('button', { name: /account/i }))
+        await user.click(screen.getByRole('menuitem', { name: /log\s*out/i }))
 
         expect(onLogout).toHaveBeenCalledTimes(1)
+    })
+
+    it('opens the keyboard shortcuts from the account menu and with Ctrl+/', async () => {
+        mockEmptyList()
+        const user = userEvent.setup()
+        render(<App onLogout={vi.fn()} />)
+
+        await screen.findByText('me@x.com')
+        await user.click(screen.getByRole('button', { name: /account/i }))
+        await user.click(screen.getByRole('menuitem', { name: /keyboard shortcuts/i }))
+        expect(screen.getByRole('dialog', { name: /keyboard shortcuts/i })).toBeInTheDocument()
+
+        await user.keyboard('{Escape}')
+        expect(screen.queryByRole('dialog', { name: /keyboard shortcuts/i })).not.toBeInTheDocument()
+
+        await user.keyboard('{Control>}/{/Control}')
+        expect(screen.getByRole('dialog', { name: /keyboard shortcuts/i })).toBeInTheDocument()
+    })
+
+    it('switches the theme from the account menu', async () => {
+        mockEmptyList()
+        const user = userEvent.setup()
+        render(<App onLogout={vi.fn()} />)
+
+        await screen.findByText('me@x.com')
+        await user.click(screen.getByRole('button', { name: /account/i }))
+        const item = screen.getByRole('menuitem', { name: /(light|dark) theme/i })
+        const toLight = /light/i.test(item.textContent)
+        await user.click(item)
+
+        await user.click(screen.getByRole('button', { name: /account/i }))
+        expect(screen.getByRole('menuitem', { name: toLight ? /dark theme/i : /light theme/i })).toBeInTheDocument()
     })
     it('collapses the sidebar on desktop and remembers it', async () => {
         mockEmptyList()
