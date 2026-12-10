@@ -4,9 +4,10 @@ const logger = require('../logger');
 
 const messageSchema = z.object({
     message: z
+        // zod 4: one `error` replaces required_error / invalid_type_error
         .string({
-            required_error: 'message is required',
-            invalid_type_error: 'message must be a string',
+            error: (issue) =>
+                issue.input === undefined ? 'message is required' : 'message must be a string',
         })
         .trim()
         .min(1, 'message is required')
@@ -26,13 +27,13 @@ const MAX_ATTACHMENTS = 4;
 // A new message: text, files (ids from POST /api/attachments), or both
 const sendSchema = z.object({
     message: z
-        .string({ invalid_type_error: 'message must be a string' })
+        .string({ error: 'message must be a string' })
         .trim()
         .max(2000, 'message is too long (max 2000)')
         .default(''),
     attachmentIds: z
-        .array(z.string({ invalid_type_error: 'attachmentIds must be a list of ids' }), {
-            invalid_type_error: 'attachmentIds must be a list of ids',
+        .array(z.string({ error: 'attachmentIds must be a list of ids' }), {
+            error: 'attachmentIds must be a list of ids',
         })
         .max(MAX_ATTACHMENTS, `too many attachments (max ${MAX_ATTACHMENTS})`)
         .default([]),
