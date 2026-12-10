@@ -30,6 +30,19 @@ export function conversationToMarkdown(conversation) {
   return `${lines.join('\n').trimEnd()}\n`
 }
 
+// Saves text as a .md download, made in the browser (no request to the server)
+export function downloadMarkdown(fileName, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.append(link)
+  link.click()
+  link.remove()
+  // Freed on the next tick, after the browser has started the download
+  setTimeout(() => URL.revokeObjectURL(url), 0)
+}
+
 // Windows does not allow \ / : * ? " < > | in file names, or a name that ends in a dot
 export function exportFileName(title) {
   const safe = (title ?? '')

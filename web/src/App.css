@@ -710,18 +710,6 @@
   animation: axi-rise 0.4s ease both;
 }
 
-/* The old .empty margin: auto would push the text away inside the column */
-.empty-state .empty {
-  margin: 0;
-}
-
-.empty-title {
-  margin: 0;
-  font-size: 1.6rem;
-  font-weight: 650;
-  letter-spacing: 0.18em;
-}
-
 @keyframes axi-rise {
   from {
     opacity: 0;
@@ -1006,4 +994,15 @@
   .pending-spinner {
     animation: none;
   }
+}
+
+/* ---------- AxI: compact messages (Settings → General → Message spacing) ---------- */
+:root[data-density='compact'] .messages {
+  gap: 6px;
+  padding-block: 10px;
+}
+
+:root[data-density='compact'] .message {
+  padding: 6px 10px;
+  border-radius: 10px;
 }

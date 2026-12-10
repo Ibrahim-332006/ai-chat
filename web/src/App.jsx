@@ -22,7 +22,7 @@ import Camera from './Camera';
 import Menu from './Menu';
 import { ACCEPT, MAX_FILES, checkFile } from './files';
 import { groupConversations } from './groups';
-import { conversationToMarkdown, exportFileName, getPins, savePins } from './sidebar';
+import { conversationToMarkdown, downloadMarkdown, exportFileName, getPins, savePins } from './sidebar';
 import { getTheme, setTheme } from './theme';
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
@@ -264,18 +264,40 @@ export default function App({ onLogout }) {
     async function exportConversation(id) {
         try {
             const conversation = await getConversation(id);
-            const blob = new Blob([conversationToMarkdown(conversation)], { type: 'text/markdown' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = exportFileName(conversation.title);
-            document.body.append(link);
-            link.click();
-            link.remove();
-            // Freed on the next tick, after the browser has started the download
-            setTimeout(() => URL.revokeObjectURL(url), 0);
+            downloadMarkdown(exportFileName(conversation.title), conversationToMarkdown(conversation));
         } catch (err) {
             setError(err.message);
+        }
+    }
+
+    // Settings → Data. One request at a time, so the server's rate limit is not hit all at once.
+    // Errors are shown inside Settings, so they are not caught here.
+    async function exportAllConversations() {
+        const full = [];
+        for (const c of visibleConversations) full.push(await getConversation(c.id));
+        const d = new Date();
+        const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        downloadMarkdown(`axi-conversations-${date}.md`, full.map((c) => conversationToMarkdown(c)).join('\n---\n\n'));
+    }
+
+    // The server has no "delete all", so each conversation is deleted with the normal endpoint.
+    // If one fails, the ones already deleted are still cleaned up here.
+    async function deleteAllConversations() {
+        const deleted = [];
+        try {
+            for (const c of conversations) {
+                await deleteConversation(c.id);
+                deleted.push(c.id);
+            }
+        } finally {
+            updatePins(pins.filter((id) => !deleted.includes(id)));
+            if (deleted.includes(activeId)) {
+                abortRef.current?.abort();
+                setEditingMessage(false);
+                setActiveId(null);
+                setMessages([]);
+            }
+            await refreshList().catch(() => { });
         }
     }
 
@@ -670,6 +692,13 @@ export default function App({ onLogout }) {
 
             {settingsOpen && (
                 <Settings
+                    email={email}
+                    conversationCount={visibleConversations.length}
+                    pinnedCount={visibleConversations.filter((c) => pins.includes(c.id)).length}
+                    onExportAll={exportAllConversations}
+                    onUnpinAll={() => updatePins([])}
+                    onDeleteAll={deleteAllConversations}
+                    onLogout={onLogout}
                     onClose={() => {
                         setSettingsOpen(false);
                         setThemeChoice(getTheme());

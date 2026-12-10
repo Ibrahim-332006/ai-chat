@@ -138,7 +138,7 @@ describe('App', () => {
         await user.click(screen.getByRole('button', { name: /^settings$/i }))
 
         expect(screen.getByRole('dialog', { name: /settings/i })).toBeInTheDocument()
-        await screen.findByPlaceholderText(/answer briefly/i)
+        expect(screen.getByRole('tab', { name: 'General' })).toHaveAttribute('aria-selected', 'true')
     })
 
     it('calls onLogout when Log out is clicked', async () => {
@@ -347,5 +347,25 @@ describe('App', () => {
         await waitFor(() => expect(downloads).toEqual(['Trip to Cairo.md']))
         expect(api.getConversation).toHaveBeenCalledWith('a')
         expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob))
+    })
+
+    it('deletes every conversation from Settings after DELETE is typed', async () => {
+        vi.spyOn(api, 'listConversations').mockResolvedValue([
+            { id: 'a', title: 'Trip to Cairo', createdAt: '', updatedAt: '', messageCount: 2 },
+            { id: 'b', title: 'Recipe ideas', createdAt: '', updatedAt: '', messageCount: 2 },
+        ])
+        const deleteMock = vi.spyOn(api, 'deleteConversation').mockResolvedValue(null)
+        const user = userEvent.setup()
+        render(<App onLogout={vi.fn()} />)
+        await screen.findByText('Recipe ideas')
+
+        await user.click(screen.getByRole('button', { name: /^settings$/i }))
+        await user.click(screen.getByRole('tab', { name: 'Data' }))
+        await user.type(screen.getByLabelText(/type delete to confirm/i), 'DELETE')
+        await user.click(screen.getByRole('button', { name: 'Delete all' }))
+
+        await waitFor(() => expect(deleteMock).toHaveBeenCalledTimes(2))
+        expect(deleteMock).toHaveBeenNthCalledWith(1, 'a')
+        expect(deleteMock).toHaveBeenNthCalledWith(2, 'b')
     })
 })

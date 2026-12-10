@@ -121,3 +121,12 @@ body {
 * {
   scrollbar-color: var(--border-strong) transparent;
 }
+
+/* Settings → General → Text size (saved in this browser). Text that uses rem or inherits follows it */
+:root[data-font-size='small'] {
+  font-size: 14px;
+}
+
+:root[data-font-size='large'] {
+  font-size: 18px;
+}
