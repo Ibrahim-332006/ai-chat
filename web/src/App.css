@@ -86,11 +86,6 @@
   gap: 12px;
 }
 
-.empty {
-  margin: auto;
-  opacity: 0.6;
-}
-
 .message {
   max-width: 75%;
   padding: 10px 14px;
@@ -620,7 +615,6 @@
   background: var(--accent-hover);
 }
 
-.empty,
 .empty-search {
   color: var(--text-muted);
 }
@@ -863,15 +857,8 @@
 }
 
 /* The panel icon has its divider on the left; flip it when the sidebar is on the right */
-[dir='rtl'] .sidebar-toggle svg,
-[dir='rtl'] .chat-toolbar .settings-button svg {
+[dir='rtl'] .sidebar-toggle svg {
   transform: scaleX(-1);
-}
-
-.chat-toolbar {
-  display: flex;
-  gap: 4px;
-  padding: 12px 12px 0;
 }
 
 @media (min-width: 701px) {
@@ -894,7 +881,6 @@
 
 @media (max-width: 700px) {
   .sidebar-toggle,
-  .chat-toolbar,
   .rail {
     display: none;
   }
