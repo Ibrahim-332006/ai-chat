@@ -16,7 +16,7 @@
 - **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.3.
 - **الـ Branch:** `feat/phase-a-engines` (متفرّع من `main` عند `ca12774`).
 - **`main`:** فيه `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** نقرر نمسح `src/ai-custom.js` (مبقاش حد بيستخدمه، ومش هيتمسح غير بموافقة)، وبعدها A.3 خطوة 8: `src/engines/openai-compatible.js`.
+- **الخطوة الجاية:** A.3 خطوة 8: `src/engines/openai-compatible.js` (streaming حقيقي من vLLM و Ollama، وده اللي هيتربط بجهاز محمود).
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
@@ -69,6 +69,7 @@
 - A.3 خطوة 5: `src/engines/registry.js` (`createEngineRegistry` فيه `register` و `get` و `has` و `list`) و 6 tests (`2ae692d`). الـ tests 86/86، والـ lint ✅، والـ format سليم في الـ commit. و `web/eslint.config.js` اتلزق فيه كود بالغلط واترجّع بـ `git restore` قبل أي commit.
 - A.3 خطوة 6: `src/engines/index.js` (`buildEngines` و `defaultEngine`، وسلسلة الـ `if` بقت في مكان واحد)، و `src/ai.js` بقى wrapper على الـ registry بنفس الـ signature (Strangler Fig)، و 4 tests (`8722c51`). الـ tests 90/90 (والـ 63 القديمة كلها ناجحة)، والـ lint والـ format ✅.
 - A.3 خطوة 7: `pipeReply` في `src/controllers/shared.js` بتبعت الـ `text` events للمتصفح وبترجع الرد كامل عند `done` (و `null` لو المستخدم وقّف)، والـ controllers بقت تستخدم `streamEvents` بدل `streamAI`، و `askAI` فاضلة لـ `POST /messages` و `npm run chat`، و 4 tests في `test/pipe-reply.test.js` (`678542f`). الـ tests 94/94، والـ lint والـ format ✅.
+- تنظيف بعد خطوة 7: `src/ai-custom.js` اتمسح (مبقاش حد بيستخدمه، والـ custom engine بقى في `src/engines/custom.js`)، و `README.md` اتحدّث. الـ tests 94/94، والـ lint ✅.
 
 ## حاجات مفتوحة
 
@@ -283,7 +284,7 @@ AxI API (Node)
 
 ## تمرين A.1 (اتقفل، للمراجعة)
 
-1. اقرا `src/ai.js` و `src/ai-custom.js`، والـ controller بتاع الـ messages stream.
+1. اقرا `src/ai.js` و `src/ai-custom.js` (اتمسح بعد A.3 خطوة 7، وتقدر تشوفه بـ `git show 99006ab:src/ai-custom.js`)، والـ controller بتاع الـ messages stream.
 2. ارسم مسار رسالة واحدة: من Enter في الـ composer لحد أول كلمة من الرد على الشاشة. اكتب كل ملف وكل function.
 3. جاوب: لو عايز تضيف محرك تالت، هتعدّل كام ملف؟
 

@@ -99,8 +99,7 @@ src/
 ├── config.js                       # Environment variable validation
 ├── db.js                           # SQLite schema and migrations (node:sqlite)
 ├── auth.js                         # Password hashing and session tokens
-├── ai.js                           # AI providers (Anthropic, custom, mock) + system prompt
-├── ai-custom.js                    # Custom AI adapter (fetch-based, e.g. ngrok)
+├── ai.js                           # System prompt + askAI / streamEvents on the engine registry
 ├── logger.js                       # JSON structured logging
 ├── storage.js                      # CLI conversation persistence (JSON)
 ├── routes/
