@@ -63,7 +63,7 @@ What the web app does:
 - Streaming replies with a Stop button, and regenerate or edit of the last message
 - Conversation list grouped by date, search (Ctrl+K / Cmd+K) and a full History dialog
 - A menu on each conversation: rename, pin, export as Markdown and delete (pins are saved in this browser only)
-- On desktop the app sits in a floating card with an always-on rail: the logo, a pill with the sidebar toggle, new chat, search and History, and the account menu and Settings at the bottom; the conversation list opens next to it
+- On desktop the app fills the whole page with an always-on rail: the logo, a pill with the sidebar toggle, new chat, search and History, and the account menu and Settings at the bottom; the conversation list opens next to it
 - A centered composer card on an empty chat: the text on top, attach and camera in a small pill, send/stop at the end
 - File attachments: images, PDF and text files (up to 4 per message), with upload progress and an error per file, plus a camera button for photos
 - Settings with four tabs:
