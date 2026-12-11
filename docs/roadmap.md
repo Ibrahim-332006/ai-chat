@@ -17,7 +17,7 @@
 - **الـ Branch:** `feat/phase-a-engines` (متفرّع من `main` عند `ca12774`).
 - **`main`:** فيه `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
 - **الخطوة الجاية:** تمرين A.1 (مكتوب في آخر الملف).
-- **مستنيين:** قرارات محمود عن محرك الـ Hacking Mode.
+- **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
 
@@ -68,7 +68,7 @@
 - [ ] تقرر تسيب `feat/search` و `feat/redesign` و `feat/terminal-chat` (الأخير اتمسح من GitHub) ولا تمسحهم. القرار ده بتاعك إنت.
 - [ ] تقرر `CLAUDE.md` يفضل في الـ repo ولا لأ.
 - [x] محمود: المحرك self-hosted (D-010).
-- [ ] محمود: إيه الـ GPU المتاحة؟ الـ VRAM هو اللي بيحدد حجم الموديل.
+- [ ] (مؤجّل، شغل محمود) إيه الـ GPU المتاحة؟ مش بيوقف شغلنا (D-011).
 - [ ] Hacking Mode لمين في الأول: إنت وفريقك بس، ولا أي حد يسجّل؟
 
 ## القرارات (هتتحول لـ ADRs)
@@ -83,6 +83,7 @@
 - **D-008 الاتصال:** SSE للـ chat، و WebSocket مع xterm.js للـ terminal.
 - **D-009 طريقة الشغل:** إنت بتكتب الكود، والـ agent بيوجّه ويراجع.
 - **D-010 محرك الـ Hacking Mode self-hosted:** الموديل بيشتغل على جهاز محمود (vLLM أو Ollama) بـ API متوافق مع OpenAI، ويتربط عن طريق `SecEngineAdapter`. بيانات الـ engagements مابتخرجش لأي مزوّد خارجي. (اتقرر 2026-12-11)
+- **D-011 شغلنا الأول، ومحمود بالتوازي:** نكمّل كل اللي مش محتاج جهاز محمود. محرك الـ Hacking هيشتغل على `mock` engine ورا نفس الـ `SecEngineAdapter` لحد ما محمود يجهز، وساعتها التغيير يبقى config بس. (اتقرر 2026-12-11)
 
 ## الرؤية
 
@@ -207,7 +208,7 @@ AxI API (Node)
 
 - [ ] D.1 الواجهة المستقلة.
 - [ ] D.2 Engagements و Scope والتصريح و step-up auth.
-- [ ] D.3 ربط محرك محمود (`SecEngineAdapter`).
+- [ ] D.3 `SecEngineAdapter` على mock engine دلوقتي، ومحرك محمود لما يجهز (config بس).
 - [ ] D.4 Tool Runner في sandbox.
 - [ ] D.5 الـ Terminal (WebSocket و xterm.js).
 - [ ] D.6 Findings والتقرير.
