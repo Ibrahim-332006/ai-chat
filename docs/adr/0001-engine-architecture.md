@@ -50,8 +50,8 @@
 3. `src/engines/anthropic.js`
 4. `src/engines/custom.js` (نفس عقد `{ reply }` الحالي، فالرد بيتقطّع كلمات ومفيش streaming حقيقي)
 5. `src/engines/registry.js`
-6. الـ controller يستخدم الـ registry.
-7. `src/ai.js` يتشال، أو يفضل wrapper مؤقت.
+6. `src/engines/index.js` (`buildEngines` و `defaultEngine`)، و `src/ai.js` بقى wrapper على الـ registry بنفس الـ signature (Strangler Fig)، فالـ controller ماتغيّرش.
+7. الـ controller يقرا الـ events من المحرك مباشرة، و `src/ai.js` و `src/ai-custom.js` يتشالوا (بعد الموافقة).
 8. (بعد A.3) `src/engines/openai-compatible.js`: streaming حقيقي من `/v1/chat/completions` لـ vLLM و Ollama، وده اللي هيتربط بجهاز محمود (D-010 و D-011).
 
 كل خطوة ليها tests، ومفيش انتقال للي بعدها قبل ما الـ tests تنجح.
