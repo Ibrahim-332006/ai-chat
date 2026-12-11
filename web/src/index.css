@@ -9,6 +9,8 @@
   /* ---- IBO palette: light (white / black / navy) ---- */
   --bg: #ffffff;
   --bg-sidebar: #f7f8fa;
+  /* Desktop: the page behind the floating app card */
+  --frame-bg: #e6eaf1;
   --surface: #ffffff;
   --surface-elevated: #ffffff;
   --text: #0b0f19;
@@ -38,6 +40,7 @@
     /* ---- IBO palette: dark (black / navy / white) ---- */
     --bg: #0b0d12;
     --bg-sidebar: #0f1218;
+    --frame-bg: #151b26;
     --surface: #141821;
     --surface-elevated: #181d27;
     --text: #e9edf3;
@@ -71,6 +74,7 @@
   color-scheme: dark;
   --bg: #0b0d12;
   --bg-sidebar: #0f1218;
+  --frame-bg: #151b26;
   --surface: #141821;
   --surface-elevated: #181d27;
   --text: #e9edf3;
