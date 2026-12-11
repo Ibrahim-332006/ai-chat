@@ -14,11 +14,10 @@
 ## إحنا فين دلوقتي
 
 - **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.1.
-- **الـ Branch:** `feat/redesign` (متفرّع من `feat/search`).
+- **الـ Branch:** `feat/phase-a-engines` (متفرّع من `main` عند `ca12774`).
+- **`main`:** فيه `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
 - **الخطوة الجاية:** تمرين A.1 (مكتوب في آخر الملف).
-- **مستنيين:**
-    - merge لـ `feat/search` في `main` (إنت، من GitHub).
-    - قرارات محمود عن محرك الـ Hacking Mode.
+- **مستنيين:** قرارات محمود عن محرك الـ Hacking Mode.
 
 ## قواعد الشغل في Phase 2
 
@@ -55,13 +54,18 @@
     - `1ac5021` تحديث الـ README.
     - `40c5db3` رجوع التطبيق للصفحة كلها (الكارت العايم اتشال).
 - كتابة تقرير Phase 2 (Architecture و Roadmap)، والموافقة على كل الاقتراحات.
-- عمل الملف ده.
+- عمل الملف ده (`32b19eb`).
+- merge لـ `feat/search` في `main` من GitHub بـ PR #36 (`e250957`، merge commit).
+- merge لـ `feat/redesign` في `main` بـ `--no-ff` (`ca12774`)، بعد ما الـ checks عدّت على النتيجة: root lint و format:check و 63/63 tests، و web lint و 94/94 tests و build ✅. واترفع على `origin/main`.
+- `.env.example`: `ANTHROPIC_API_KEY` و `CUSTOM_AI_API_KEY` فاضيين، يعني مفيش مفاتيح حقيقية.
+- branch جديد `feat/phase-a-engines` من `main` لبداية Phase A.
 
 ## حاجات مفتوحة
 
-- [ ] merge لـ `feat/search` في `main` من GitHub (هو الأول).
-- [ ] بعدها: PR لـ `feat/redesign` على `main`.
-- [ ] تتأكد إن `CUSTOM_AI_API_KEY` في `.env.example` فاضي أو placeholder.
+- [x] merge لـ `feat/search` في `main` (PR #36).
+- [x] merge لـ `feat/redesign` في `main` (`ca12774`).
+- [x] `CUSTOM_AI_API_KEY` في `.env.example` فاضي.
+- [ ] تقرر تسيب `feat/search` و `feat/redesign` و `feat/terminal-chat` (الأخير اتمسح من GitHub) ولا تمسحهم. القرار ده بتاعك إنت.
 - [ ] تقرر `CLAUDE.md` يفضل في الـ repo ولا لأ.
 - [ ] محمود: المحرك self-hosted ولا API مستضاف؟ وإيه الـ GPU المتاحة؟
 - [ ] Hacking Mode لمين في الأول: إنت وفريقك بس، ولا أي حد يسجّل؟
