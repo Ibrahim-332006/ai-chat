@@ -26,26 +26,30 @@ Every error response has the same shape:
 { "error": "message is required" }
 ```
 
-| Status | When                                                                                                            |
-| ------ | --------------------------------------------------------------------------------------------------------------- |
-| 400    | Invalid body (`message is required`, `message is too long (max 2000)`, `email is invalid`, `Invalid JSON body`) |
-| 401    | Missing or invalid token (`authentication required`), or wrong credentials (`invalid email or password`)        |
-| 404    | Unknown route, or unknown conversation (`conversation not found`)                                               |
-| 409    | Email already registered (`email is already registered`)                                                        |
-| 429    | Rate limit exceeded                                                                                             |
-| 502    | The AI provider failed (`AI service error`)                                                                     |
-| 500    | Unexpected server error (`Internal server error`)                                                               |
+| Status | When                                                                                                                                                                                                        |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | Invalid body (`message is required`, `message is too long (max 2000)`, `email is invalid`, `Invalid JSON body`, `too many attachments (max 4)`, `attachment not found or already sent`, `file is required`) |
+| 401    | Missing or invalid token (`authentication required`), or wrong credentials (`invalid email or password`)                                                                                                    |
+| 404    | Unknown route, unknown conversation (`conversation not found`) or file (`attachment not found`)                                                                                                             |
+| 409    | Email already registered (`email is already registered`), `nothing to regenerate`, `attachment is already sent`                                                                                             |
+| 413    | File too large (`file is too large (max 100 KB)` or `(max 5 MB)`)                                                                                                                                           |
+| 415    | File type not supported, or not matching the content (`unsupported file type`)                                                                                                                              |
+| 429    | Rate limit exceeded                                                                                                                                                                                         |
+| 502    | The AI provider failed (`AI service error`)                                                                                                                                                                 |
+| 500    | Unexpected server error (`Internal server error`)                                                                                                                                                           |
 
 The server never sends provider error details to the client. They are logged on the server only.
 
 ### Limits
 
-- `message`: trimmed, 1 to 2000 characters.
+- `message`: trimmed, 1 to 2000 characters. A new message that has files can have no text.
 - `email`: valid address, up to 254 characters. It is stored in lowercase.
 - `password`: 8 to 128 characters (the minimum is only checked at registration).
-- Request body: 10 KB maximum.
+- JSON request body: 10 KB maximum. Files are uploaded as raw bytes (see [Attachments](#attachments)).
+- Files: up to 4 per message, 5 MB for images and PDF, 100 KB for text files.
 - Rate limit on `POST /api/chat` and `POST /api/conversations/...`: 30 requests per minute per IP (`RATE_LIMIT_PER_MIN`).
 - Rate limit on `POST /api/auth/...`: 10 requests per minute per IP (`AUTH_RATE_LIMIT_PER_MIN`).
+- Rate limit on `POST /api/attachments`: its own counter, also `RATE_LIMIT_PER_MIN` per IP, so uploads do not use up the chat limit.
 - `GET` and `DELETE` are not rate limited. When a limit is hit the server answers `429` and sends the standard `RateLimit` headers.
 - The last 20 messages of a conversation are sent to the model as context.
 
@@ -113,13 +117,33 @@ A conversation has this shape:
     "createdAt": "2026-12-04T19:32:59.269Z",
     "updatedAt": "2026-12-04T19:36:21.277Z",
     "messages": [
-        { "role": "user", "content": "hello", "createdAt": "2026-12-04T19:36:21.277Z" },
-        { "role": "assistant", "content": "Hi!", "createdAt": "2026-12-04T19:36:21.277Z" }
+        {
+            "role": "user",
+            "content": "hello",
+            "createdAt": "2026-12-04T19:36:21.277Z",
+            "attachments": [
+                {
+                    "id": "0b7e5c2a-3d1f-4c8e-9a6b-2f4d8e1c7a90",
+                    "kind": "image",
+                    "mime": "image/png",
+                    "name": "photo.png",
+                    "size": 20480
+                }
+            ]
+        },
+        {
+            "role": "assistant",
+            "content": "Hi!",
+            "createdAt": "2026-12-04T19:36:21.277Z",
+            "attachments": []
+        }
     ]
 }
 ```
 
-The title is set from the first 40 characters of the first user message. A new conversation is titled `New conversation`.
+Each message has an `attachments` list (file details without the data; download a file with `GET /api/attachments/:id`).
+
+The title is set from the first 40 characters of the first user message, or from the name of its first file when it has no text. A new conversation is titled `New conversation` until its first message. The web app creates a conversation only when the first message is sent, and hides conversations that have no messages (`messageCount: 0`).
 
 ### `POST /api/conversations`
 
@@ -168,8 +192,10 @@ Response `200`: the conversation object. `400` if the title is empty or longer t
 Sends a message and returns the full reply once it is ready.
 
 ```json
-{ "message": "hello" }
+{ "message": "hello", "attachmentIds": ["0b7e5c2a-3d1f-4c8e-9a6b-2f4d8e1c7a90"] }
 ```
+
+`attachmentIds` is optional (max 4, ids from `POST /api/attachments`). A message needs text, files, or both. Each file must be yours and not sent yet, otherwise `400 attachment not found or already sent`.
 
 Response `200`:
 
@@ -177,7 +203,7 @@ Response `200`:
 { "reply": "Hi! How can I help?" }
 ```
 
-Both the user message and the reply are saved only after the reply is complete.
+Both the user message and the reply are saved only after the reply is complete. The files are linked to the message at the same moment, so after a failed or stopped reply the same `attachmentIds` can be sent again.
 
 ### `POST /api/conversations/:id/messages/stream`
 
@@ -213,14 +239,61 @@ The server also sends a comment line (`: ping`) every 15 seconds to keep the con
 
 Answers the last user message again, streamed with the same events as the endpoint above. The conversation must end with a user message and its reply (`409 nothing to regenerate` otherwise).
 
-Send an empty body (`{}`) to regenerate the reply, or `{ "message": "new text" }` to edit the last user message first. The old exchange is replaced only when the new reply is complete (`done`). If the stream fails or the client stops it, the conversation stays as it was.
+Send an empty body (`{}`) to regenerate the reply, or `{ "message": "new text" }` to edit the last user message first. The old exchange is replaced only when the new reply is complete (`done`). If the stream fails or the client stops it, the conversation stays as it was. The files of the last user message are sent to the model again; an edit only changes the text.
 
-## Legacy endpoints
+## Attachments
 
-These need a token, take a single message with no history and do not save anything. Prefer the conversation endpoints.
+All endpoints below need a token. A file belongs to the user who uploaded it. Another user's file behaves as if it does not exist (`404`).
 
-- `POST /api/chat`: body `{ "message": "..." }`, response `{ "reply": "..." }`.
-- `POST /api/chat/stream`: same SSE events as above.
+| Kind  | Types                                                                 | Max size |
+| ----- | --------------------------------------------------------------------- | -------- |
+| image | `image/png`, `image/jpeg`, `image/gif`, `image/webp`                  | 5 MB     |
+| pdf   | `application/pdf`                                                     | 5 MB     |
+| text  | `text/plain`, `text/markdown`, `text/csv`, `application/json` (UTF-8) | 100 KB   |
+
+SVG and every other type are rejected with `415`. The server checks the content, not only the declared type: images and PDF by their first bytes, and text files must be valid UTF-8 with no NUL bytes.
+
+### `POST /api/attachments`
+
+Uploads one file as raw bytes (not JSON, not multipart). Headers:
+
+```
+Content-Type: application/octet-stream
+X-File-Type: image/png
+X-File-Name: photo.png
+```
+
+`X-File-Name` must be URI-encoded (for example with `encodeURIComponent`). The name is cleaned: control characters, `/` and `\` are removed, and it is cut to 200 characters (`file` when nothing is left).
+
+Response `201`:
+
+```json
+{
+    "id": "0b7e5c2a-3d1f-4c8e-9a6b-2f4d8e1c7a90",
+    "kind": "image",
+    "name": "photo.png",
+    "mime": "image/png",
+    "size": 20480
+}
+```
+
+Errors: `400 file is required` (empty body), `400 invalid file name`, `413` (too large), `415 unsupported file type` (the type is not supported or does not match the content).
+
+A file that is not sent with a message within 24 hours is deleted (the cleanup runs on the next upload).
+
+### `GET /api/attachments/:id`
+
+Returns the file bytes with its type as `Content-Type` and `Cache-Control: private, no-cache`. Works for sent and unsent files. `404` if it does not exist or is not yours.
+
+### `DELETE /api/attachments/:id`
+
+Removes a file that was not sent yet. Response `204` (no body). `404` if it does not exist or is not yours. `409 attachment is already sent` if it belongs to a message.
+
+### How the model sees files
+
+- **Anthropic:** images and PDF are sent as content blocks before the text. Text files are pasted into the message between `--- file: <name> ---` and `--- end of file ---`.
+- **Custom provider and mock:** text only. Text files are pasted the same way, and images and PDF appear only by name (`[attached image: photo.png]`, `[attached PDF: doc.pdf]`).
+- Files of older messages in the context (the last 20 messages) are sent again.
 
 ## Frontend notes
 
@@ -229,3 +302,6 @@ These need a token, take a single message with no history and do not save anythi
 - To cancel a stream, pass an `AbortController` signal to `fetch`. The server detects the closed connection and stops.
 - The mock AI is used when `ANTHROPIC_API_KEY` is empty. Its reply starts with `You said: "..."` and ends with the size of the context.
 - Handle `429` by showing a message and letting the user retry later.
+- Upload each file first with `POST /api/attachments`, then send the returned ids in `attachmentIds`. Browsers on Windows can report `.csv` as `application/vnd.ms-excel` and `.md` with no type, so set `X-File-Type` from the file extension.
+- An `<img src>` cannot send the token, so fetch files with `fetch` and show them with `URL.createObjectURL`.
+- There is no bulk endpoint. Settings → Data exports and deletes all conversations one request at a time with `GET` and `DELETE /api/conversations/:id`. These requests count against `RATE_LIMIT_PER_MIN`, so with many conversations a `429` can stop it part-way. The conversations already deleted stay deleted, and the error is shown in Settings.

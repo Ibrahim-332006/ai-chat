@@ -11,7 +11,7 @@
   flex-direction: column;
   gap: 12px;
   padding: 12px;
-  border-inline-end: 1px solid #8884;
+  border-inline-end: 1px solid var(--border);
   overflow-y: auto;
 }
 
@@ -31,7 +31,7 @@
 }
 
 .sidebar li.active {
-  background: #8883;
+  background: var(--active);
 }
 
 .sidebar .title {
@@ -64,7 +64,7 @@
 .new-chat {
   padding: 10px;
   border-radius: 8px;
-  border: 1px solid #8886;
+  border: 1px solid var(--border-strong);
   background: none;
   color: inherit;
   cursor: pointer;
@@ -86,11 +86,6 @@
   gap: 12px;
 }
 
-.empty {
-  margin: auto;
-  opacity: 0.6;
-}
-
 .message {
   max-width: 75%;
   padding: 10px 14px;
@@ -101,21 +96,21 @@
 
 .message.user {
   align-self: flex-end;
-  background: #4f6ef7;
-  color: #fff;
+  background: var(--bubble-user);
+  color: var(--text);
 }
 
 .message.assistant {
   align-self: flex-start;
-  background: #8883;
+  background: var(--bubble-assistant);
 }
 
 .error {
   margin: 0 16px;
   padding: 8px 12px;
   border-radius: 8px;
-  background: #e5484d22;
-  color: #e5484d;
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .composer {
@@ -128,7 +123,7 @@
   flex: 1;
   padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid #8886;
+  border: 1px solid var(--border-strong);
   background: none;
   color: inherit;
   font: inherit;
@@ -138,8 +133,8 @@
   padding: 10px 18px;
   border-radius: 8px;
   border: none;
-  background: #4f6ef7;
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
   cursor: pointer;
 }
 
@@ -165,7 +160,7 @@
   overflow-x: auto;
   padding: 10px;
   border-radius: 8px;
-  background: #0003;
+  background: var(--code-bg);
   direction: ltr;
   text-align: left;
 }
@@ -178,21 +173,36 @@
 .message.assistant :not(pre) > code {
   padding: 1px 5px;
   border-radius: 4px;
-  background: #0003;
+  background: var(--code-bg);
 }
 
-.sidebar .icon {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: inherit;
-  opacity: 0.5;
-  padding: 4px 8px;
-}
+ .sidebar .icon {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: inherit;
+    opacity: 0.5;
+    padding: 4px 8px;
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+  }
 
-.sidebar .icon:hover {
-  opacity: 1;
-}
+  .sidebar .icon:hover,
+  .sidebar .icon:focus-visible {
+    opacity: 1;
+    background: var(--hover);
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    .sidebar .icon {
+      opacity: 0.75;
+    }
+  }
 
 .sidebar .rename {
   flex: 1;
@@ -204,14 +214,10 @@
   box-sizing: border-box;
   padding: 6px 8px;
   border-radius: 6px;
-  border: 1px solid #8886;
+  border: 1px solid var(--border-strong);
   background: none;
   color: inherit;
   font: inherit;
-}
-
-.logout {
-  margin-top: auto;
 }
 
 .message .copy {
@@ -219,7 +225,7 @@
   margin-top: 8px;
   padding: 2px 8px;
   border-radius: 6px;
-  border: 1px solid #8886;
+  border: 1px solid var(--border-strong);
   background: none;
   color: inherit;
   font-size: 0.8em;
@@ -242,7 +248,7 @@
     inset-block: 0;
     inset-inline-start: 0;
     z-index: 10;
-    background: Canvas;
+    background: var(--bg-sidebar);
     transform: translateX(-100%);
     transition: transform 0.2s;
   }
@@ -260,7 +266,7 @@
     position: fixed;
     inset: 0;
     z-index: 5;
-    background: #0006;
+    background: var(--overlay);
   }
 
   .topbar {
@@ -270,7 +276,7 @@
 
   .menu {
     background: none;
-    border: 1px solid #8886;
+    border: 1px solid var(--border-strong);
     border-radius: 8px;
     color: inherit;
     font-size: 1.2rem;
@@ -301,7 +307,7 @@
   margin: 0 16px;
   padding: 6px 12px;
   border-radius: 8px;
-  background: #8883;
+  background: var(--hover);
   font-size: 0.9em;
 }
 
@@ -324,10 +330,881 @@
   max-height: 160px;
   padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid #8886;
+  border: 1px solid var(--border-strong);
   background: none;
   color: inherit;
   font: inherit;
   resize: none;
   field-sizing: content;
+}
+
+.search-wrap {
+    position: relative;
+    display: flex;
+  }
+
+  .search-conversations {
+    flex: 1;
+    padding: 8px 32px 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+
+  [dir='rtl'] .search-conversations {
+    padding: 8px 10px 8px 32px;
+  }
+
+  .search-clear {
+    position: absolute;
+    inset-inline-end: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    min-width: 32px;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    border-radius: 6px;
+    color: inherit;
+    opacity: 0.5;
+    cursor: pointer;
+    font-size: 1.1em;
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+  }
+
+  .search-clear:hover,
+  .search-clear:focus-visible {
+    opacity: 1;
+    background: var(--hover);
+  }
+
+  .empty-search {
+    padding: 8px;
+    opacity: 0.6;
+    font-size: 0.9em;
+    text-align: center;
+  }
+
+  @keyframes message-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .message {
+    animation: message-in 0.25s ease-out;
+  }
+
+  .typing-dots {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px 0;
+  }
+
+  .typing-dots span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.4;
+    animation: typing-bounce 1.2s ease-in-out infinite;
+  }
+
+  .typing-dots span:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+
+  .typing-dots span:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+
+  @keyframes typing-bounce {
+    0%, 60%, 100% {
+      opacity: 0.4;
+      transform: translateY(0);
+    }
+    30% {
+      opacity: 1;
+      transform: translateY(-3px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .message,
+    .typing-dots span {
+      animation: none;
+    }
+  }
+
+
+/* ---------- IBO: conversation groups ---------- */
+.conversation-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.group-label {
+  margin: 0 0 4px;
+  padding: 0 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.conversation-groups .empty-search {
+  margin: 0;
+}
+
+/* ---------- IBO: search shortcut hint ---------- */
+.search-shortcut {
+  position: absolute;
+  inset-inline-end: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+/* Room for the hint while the box is empty (the clear button replaces it once you type) */
+.search-conversations:placeholder-shown {
+  padding-inline-end: 64px;
+}
+
+/* No physical keyboard on touch devices: hide the hint */
+@media (hover: none) and (pointer: coarse) {
+  .search-shortcut {
+    display: none;
+  }
+
+  .search-conversations:placeholder-shown {
+    padding-inline-end: 10px;
+  }
+}
+
+/* ---------- IBO: color system ---------- */
+.sidebar {
+  background: var(--bg-sidebar);
+}
+
+/* Same look as the login page: a soft navy glow from the top and slow drifting blobs */
+.chat {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(60rem 30rem at 50% -10%, var(--accent-soft), transparent 70%),
+    var(--bg);
+}
+
+/* z-index -1 inside .chat: behind the messages and the composer, above the page color */
+.chat-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.chat-glow span {
+  position: absolute;
+  width: 28rem;
+  height: 28rem;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.14;
+  filter: blur(72px);
+  animation: chat-drift 18s ease-in-out infinite alternate;
+}
+
+.chat-glow span:nth-child(1) {
+  top: -8rem;
+  left: -6rem;
+}
+
+.chat-glow span:nth-child(2) {
+  right: -8rem;
+  bottom: -10rem;
+  background: var(--focus);
+  animation-duration: 22s;
+  animation-delay: -6s;
+}
+
+.chat-glow span:nth-child(3) {
+  top: 40%;
+  left: 55%;
+  width: 18rem;
+  height: 18rem;
+  opacity: 0.1;
+  animation-duration: 26s;
+  animation-delay: -12s;
+}
+
+@keyframes chat-drift {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(4rem, 3rem) scale(1.15);
+  }
+}
+
+@media (max-width: 480px) {
+  .chat-glow span {
+    width: 18rem;
+    height: 18rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-glow span {
+    animation: none;
+  }
+}
+
+.new-chat {
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.new-chat:hover {
+  background: var(--hover);
+}
+
+.message.assistant {
+  border: 1px solid var(--border);
+}
+
+.composer textarea {
+  background: var(--surface);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.composer textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.composer button {
+  transition: background-color 0.15s ease;
+}
+
+.composer button:not(:disabled):hover {
+  background: var(--accent-hover);
+}
+
+.empty-search {
+  color: var(--text-muted);
+}
+
+/* Selected conversation: forest-green marker on the leading edge */
+.sidebar li {
+  transition: background-color 0.15s ease;
+}
+
+.sidebar li.active {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+[dir='rtl'] .sidebar li.active {
+  box-shadow: inset -3px 0 0 var(--accent);
+}
+
+.sidebar li.active .title {
+  font-weight: 550;
+}
+
+
+/* ---------- IBO: brand ---------- */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.brand-name {
+  font-weight: 650;
+  font-size: 1.05rem;
+  letter-spacing: 0.18em;
+}
+
+@media (max-width: 700px) {
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .topbar-brand {
+    font-weight: 650;
+    letter-spacing: 0.18em;
+  }
+}
+
+/* ---------- IBO: sidebar footer ---------- */
+/* Only the conversation list scrolls, so the brand, search and footer stay in place */
+.conversation-groups {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* A little room so focus outlines are not cut off by the scroll area */
+  padding: 2px;
+  margin: -2px;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.account-email {
+  min-width: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-button {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-muted);
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.settings-button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* Account menu button: avatar + email, fills the footer next to Settings */
+.sidebar-footer .popmenu {
+  min-width: 0;
+}
+
+.account-button {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.account-button:hover,
+.account-button[aria-expanded='true'] {
+  background: var(--hover);
+}
+
+.account-avatar {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-button,
+  .account-button {
+    transition: none;
+  }
+}
+
+/* ---------- IBO: sidebar motion ---------- */
+@media (max-width: 700px) {
+  .sidebar {
+    transition:
+      transform 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+      box-shadow 0.28s ease;
+  }
+
+  .sidebar.open {
+    box-shadow: var(--shadow);
+  }
+
+  .backdrop {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease;
+  }
+
+  .backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .backdrop {
+    transition: none;
+  }
+}
+
+/* ---------- AxI: empty state ---------- */
+.empty-state {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  animation: axi-rise 0.4s ease both;
+}
+
+@keyframes axi-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* ---------- AxI: send / stop buttons ---------- */
+.composer .composer-btn {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.composer .composer-btn.stop {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.composer .composer-btn.stop:hover {
+  background: var(--text);
+  opacity: 0.85;
+}
+
+.composer .composer-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .empty-state {
+    animation: none;
+  }
+}
+
+/* ---------- AxI: desktop sidebar collapse ---------- */
+.sidebar-toggle {
+  margin-inline-start: auto;
+}
+
+/* The panel icon has its divider on the left; flip it when the sidebar is on the right */
+[dir='rtl'] .sidebar-toggle svg {
+  transform: scaleX(-1);
+}
+
+@media (min-width: 701px) {
+  .sidebar {
+    /* Opening: visible at once. Closing: hidden only after the slide ends */
+    transition:
+      margin-inline-start 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+      visibility 0s linear 0s;
+  }
+
+  /* Slide the whole box out: width 260px + 2 × 12px padding + 1px border */
+  .app.sidebar-collapsed .sidebar {
+    margin-inline-start: calc(-1 * (260px + 24px + 1px));
+    visibility: hidden;
+    transition:
+      margin-inline-start 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+      visibility 0s linear 0.28s;
+  }
+}
+
+@media (max-width: 700px) {
+  .sidebar-toggle,
+  .rail {
+    display: none;
+  }
+}
+
+/* ---------- AxI: collapsed rail (desktop) ---------- */
+/* It grows from 0 while the sidebar slides out, so the chat moves in one smooth step */
+.rail {
+  flex: none;
+  box-sizing: border-box;
+  width: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 0;
+  overflow: hidden;
+  border-inline-end: 1px solid var(--border);
+  background: var(--bg-sidebar);
+  animation: rail-in 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.rail-button {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.rail-button:hover,
+.rail-button[aria-expanded='true'] {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.rail-button:active {
+  transform: scale(0.94);
+}
+
+.rail-bottom {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The panel icon flips when the sidebar is on the right, like .sidebar-toggle */
+[dir='rtl'] .rail > :first-child svg {
+  transform: scaleX(-1);
+}
+
+/* Each icon fades in a little after the one above it */
+.rail > * {
+  animation: rail-item 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+.rail > :nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.rail > :nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.rail > :nth-child(4) {
+  animation-delay: 120ms;
+}
+
+.rail > :nth-child(5) {
+  animation-delay: 160ms;
+}
+
+@keyframes rail-in {
+  from {
+    width: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes rail-item {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .app.sidebar-collapsed .sidebar {
+    transition: none;
+  }
+
+  .rail,
+  .rail > * {
+    animation: none;
+  }
+
+  .rail-button {
+    transition: none;
+  }
+
+  .rail-button:active {
+    transform: none;
+  }
+}
+
+/* ---------- AxI: attachments inside messages ---------- */
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+  white-space: normal;
+}
+
+.attachment-image {
+  display: block;
+  width: 200px;
+  max-width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--hover);
+}
+
+.attachment-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.attachment-image.loading {
+  animation: axi-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes axi-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.attachment-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 240px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.attachment-file:not(:disabled):hover {
+  background: var(--hover);
+}
+
+.attachment-file:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.attachment-file:focus-visible,
+.attachment-image:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.attachment-icon {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.attachment-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.attachment-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.attachment-size {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.attachment-error {
+  font-size: 12px;
+  color: var(--danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attachment-image.loading {
+    animation: none;
+  }
+}
+
+/* ---------- AxI: files picked for the next message ---------- */
+.pending-files {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 16px 4px;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.pending-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  max-width: 240px;
+  padding: 6px;
+  padding-inline-start: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.pending-file.error {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.pending-thumb {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.pending-spinner {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: axi-spin 0.8s linear infinite;
+}
+
+@keyframes axi-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pending-remove {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pending-remove:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.pending-remove:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.composer .composer-btn.attach {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.composer .composer-btn.attach:not(:disabled):hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pending-spinner {
+    animation: none;
+  }
+}
+
+/* ---------- AxI: compact messages (Settings → General → Message spacing) ---------- */
+:root[data-density='compact'] .messages {
+  gap: 6px;
+  padding-block: 10px;
+}
+
+:root[data-density='compact'] .message {
+  padding: 6px 10px;
+  border-radius: 10px;
 }

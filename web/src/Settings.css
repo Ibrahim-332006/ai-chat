@@ -6,49 +6,383 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: #0007;
+  background: var(--overlay);
+  animation: settings-fade 0.18s ease;
 }
 
 .settings-card {
+  box-sizing: border-box;
   width: 100%;
-  max-width: 480px;
+  max-width: 760px;
+  height: min(600px, calc(100dvh - 32px));
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--surface-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  animation: settings-in 0.24s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ---------- header ---------- */
+.settings-header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 12px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.settings-close {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-muted);
+  font-size: 1.3rem;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.settings-close:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* ---------- tabs ---------- */
+.settings-tabs {
   display: flex;
   flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px;
+  border-inline-end: 1px solid var(--border);
+  background: var(--bg-sidebar);
+}
+
+.settings-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
   gap: 10px;
-  padding: 20px;
-  border-radius: 12px;
-  background: Canvas;
-  color: CanvasText;
-  border: 1px solid #8884;
-}
-
-.settings-card h2 {
-  margin: 0;
-  font-size: 1.2rem;
-}
-
-.settings-card p {
-  margin: 0;
-  opacity: 0.7;
-}
-
-.settings-card textarea {
-  padding: 10px 12px;
+  padding: 8px 12px;
+  border: none;
   border-radius: 8px;
-  border: 1px solid #8886;
   background: none;
-  color: inherit;
+  color: var(--text-muted);
   font: inherit;
-  resize: vertical;
+  font-size: 0.92rem;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
-.settings-card small {
-  opacity: 0.6;
-  text-align: end;
+.settings-tab:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.settings-tab[aria-selected='true'] {
+  background: var(--active);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* The marker grows in on the selected tab */
+.settings-tab[aria-selected='true']::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+  animation: settings-marker 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.settings-tab-icon {
+  width: 18px;
+  display: inline-grid;
+  place-items: center;
+  opacity: 0.85;
+}
+
+/* ---------- panel ---------- */
+.settings-panel {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 24px 24px;
+  animation: settings-panel-in 0.24s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.settings-panel h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.settings-panel p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
 }
 
 .settings-card .error {
   margin: 0;
+}
+
+.settings-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.settings-group legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* The radios stay for keyboard and screen readers, but are hidden visually */
+.segmented input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- appearance: one icon that cycles System → Light → Dark ---------- */
+.appearance-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.appearance-toggle {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 1.25rem;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.appearance-toggle:hover {
+  background: var(--hover);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.appearance-icon {
+  display: inline-block;
+  animation: appearance-turn 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.appearance-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.appearance-text small {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.appearance-steps {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.appearance-steps span {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  opacity: 0.5;
+}
+
+.appearance-steps span.current {
+  opacity: 1;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+@keyframes appearance-turn {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appearance-icon {
+    animation: none;
+  }
+
+  .appearance-toggle {
+    transition: none;
+  }
+}
+
+/* ---------- segmented switches ---------- */
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(var(--count, 3), minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.segmented label {
+  position: relative;
+  padding: 6px 10px;
+  border-radius: 7px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.segmented label:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.segmented label.selected {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.segmented label:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- personalization ---------- */
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-panel textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 140px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.settings-panel textarea:focus,
+.settings-confirm input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.settings-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: -4px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.settings-templates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.settings-template {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.settings-template:not(:disabled):hover {
+  background: var(--hover);
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.settings-template:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.settings-template:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .settings-actions {
@@ -57,22 +391,244 @@
   gap: 8px;
 }
 
-.settings-actions button {
+/* ---------- buttons ---------- */
+.settings-btn {
   padding: 8px 16px;
   border-radius: 8px;
-  border: none;
-  background: #4f6ef7;
-  color: #fff;
-  cursor: pointer;
-}
-
-.settings-actions button.secondary {
+  border: 1px solid var(--border-strong);
   background: none;
-  border: 1px solid #8886;
   color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
 }
 
-.settings-actions button:disabled {
+.settings-btn:not(:disabled):hover {
+  background: var(--hover);
+}
+
+.settings-btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.settings-btn.primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.settings-btn.primary:not(:disabled):hover {
+  background: var(--accent-hover);
+}
+
+/* --bg as the text color: white on red in light, near-black on salmon in dark */
+.settings-btn.danger {
+  border-color: transparent;
+  background: var(--danger);
+  color: var(--bg);
+}
+
+.settings-btn.danger:not(:disabled):hover {
+  background: var(--danger);
+  filter: brightness(1.08);
+}
+
+.settings-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.settings-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* ---------- data and account ---------- */
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.settings-section > .settings-btn {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.settings-section.danger-zone {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.settings-section.danger-zone h3 {
+  color: var(--danger);
+}
+
+.settings-section label {
+  font-size: 0.85rem;
+  font-weight: 550;
+}
+
+.settings-confirm {
+  display: flex;
+  gap: 8px;
+}
+
+.settings-confirm input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0.08em;
+}
+
+.settings-panel .settings-done {
+  color: var(--text);
+}
+
+.settings-account {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.settings-avatar {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 650;
+  font-size: 1.1rem;
+}
+
+.settings-account-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-account-text span {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.settings-account-text strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---------- phones: a sheet from the bottom, tabs in a row ---------- */
+@media (max-width: 640px) {
+  .settings-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .settings-card {
+    max-width: none;
+    height: calc(100dvh - 24px);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    border-radius: 16px 16px 0 0;
+    animation-name: settings-sheet-in;
+  }
+
+  .settings-tabs {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 8px;
+    border-inline-end: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .settings-tab {
+    flex-shrink: 0;
+  }
+
+  .settings-tab[aria-selected='true']::before {
+    top: auto;
+    bottom: 0;
+    inset-inline: 12px;
+    width: auto;
+    height: 3px;
+  }
+
+  .settings-panel {
+    padding: 16px;
+  }
+}
+
+@keyframes settings-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes settings-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+@keyframes settings-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes settings-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes settings-marker {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-backdrop,
+  .settings-card,
+  .settings-panel,
+  .settings-tab[aria-selected='true']::before {
+    animation: none;
+  }
+
+  .settings-close,
+  .settings-tab,
+  .segmented label,
+  .settings-panel textarea,
+  .settings-template,
+  .settings-btn {
+    transition: none;
+  }
+
+  .settings-template:not(:disabled):hover,
+  .settings-btn:not(:disabled):active {
+    transform: none;
+  }
 }

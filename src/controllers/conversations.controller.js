@@ -2,7 +2,8 @@ const { askAI, streamAI } = require('../ai');
 const { HttpError } = require('../middleware/errors');
 const store = require('../store/conversations');
 const users = require('../store/users');
-const { parseMessage, openSse } = require('./shared');
+const attachments = require('../store/attachments');
+const { parseMessage, parseSend, openSse } = require('./shared');
 
 const MAX_HISTORY = 20; // last N messages sent to the model
 
@@ -12,13 +13,32 @@ function findOr404(id, userId) {
     return conversation;
 }
 
+// Reads the saved files of a message (files that no longer exist are skipped)
+function loadFiles(list, userId) {
+    return (list ?? []).map((file) => attachments.get(file.id, userId)).filter(Boolean);
+}
+
+// The files a new message wants to send: they must be the user's and not sent yet
+function findFilesOr400(ids, userId) {
+    const files = attachments.findUnsent(ids, userId);
+    if (!files) throw new HttpError(400, 'attachment not found or already sent');
+    return files;
+}
+
 // History (trimmed) + the new message. The API requires the first message to be from the user.
-function buildContext(conversation, message) {
+// A message with files gets a `files` list; src/ai.js turns it into what the provider accepts.
+function buildContext(conversation, userId, message, files = []) {
     const history = conversation.messages.slice(-MAX_HISTORY);
     while (history.length && history[0].role !== 'user') history.shift();
+
+    const last = { role: 'user', content: message };
+    if (files.length) last.files = files;
     return [
-        ...history.map(({ role, content }) => ({ role, content })),
-        { role: 'user', content: message },
+        ...history.map(({ role, content, attachments: saved }) => {
+            const old = loadFiles(saved, userId);
+            return old.length ? { role, content, files: old } : { role, content };
+        }),
+        last,
     ];
 }
 
@@ -53,19 +73,22 @@ function renameConversation(req, res) {
 
 async function postMessage(req, res) {
     const conversation = findOr404(req.params.id, req.user.id);
-    const message = parseMessage(req.body);
+    const { message, attachmentIds } = parseSend(req.body);
+    const files = findFilesOr400(attachmentIds, req.user.id);
     const instructions = users.getInstructions(req.user.id);
 
-    const reply = await askAI(buildContext(conversation, message), { instructions });
-    store.addExchange(conversation.id, req.user.id, message, reply);
+    const context = buildContext(conversation, req.user.id, message, files);
+    const reply = await askAI(context, { instructions });
+    store.addExchange(conversation.id, req.user.id, message, reply, files);
 
     res.json({ reply });
 }
 
 async function postMessageStream(req, res) {
     const conversation = findOr404(req.params.id, req.user.id);
-    const message = parseMessage(req.body);
-    const context = buildContext(conversation, message);
+    const { message, attachmentIds } = parseSend(req.body);
+    const files = findFilesOr400(attachmentIds, req.user.id);
+    const context = buildContext(conversation, req.user.id, message, files);
     const instructions = users.getInstructions(req.user.id);
     const sse = openSse(res);
 
@@ -78,7 +101,7 @@ async function postMessageStream(req, res) {
         // The client stopped the reply: save nothing
         if (sse.signal.aborted) return;
         // Save only if the reply completed (nothing is saved on error or disconnect)
-        store.addExchange(conversation.id, req.user.id, message, full);
+        store.addExchange(conversation.id, req.user.id, message, full, files);
         sse.send('done', {});
     } catch (err) {
         sse.sendError(err);
@@ -99,7 +122,14 @@ async function regenerateStream(req, res) {
     }
 
     const message = req.body?.message === undefined ? previous.content : parseMessage(req.body);
-    const context = buildContext({ ...conversation, messages: messages.slice(0, -2) }, message);
+    // The files of the last message are sent again (an edit only changes its text)
+    const files = loadFiles(previous.attachments, req.user.id);
+    const context = buildContext(
+        { ...conversation, messages: messages.slice(0, -2) },
+        req.user.id,
+        message,
+        files
+    );
     const instructions = users.getInstructions(req.user.id);
     const sse = openSse(res);
 

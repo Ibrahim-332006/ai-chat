@@ -1,12 +1,132 @@
 :root {
   color-scheme: light dark;
-  font-family: system-ui, sans-serif;
+  font-family:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Arabic',
+    'Helvetica Neue', Arial, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+
+  /* ---- IBO palette: light (white / black / navy) ---- */
+  --bg: #ffffff;
+  --bg-sidebar: #f7f8fa;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --text: #0b0f19;
+  --text-muted: #5b6474;
+  --border: #e6e8ec;
+  --border-strong: #d3d7de;
+  --hover: #0b0f190a;
+  --active: #1f3a5f14;
+  --sage: #5b7299;
+  --accent: #1f3a5f;
+  --accent-hover: #172d4a;
+  --on-accent: #ffffff;
+  --accent-soft: #1f3a5f1f;
+  --bubble-user: #eef2f7;
+  --bubble-assistant: #ffffff;
+  --code-bg: #0b0f190a;
+  --danger: #b42318;
+  --danger-soft: #b4231814;
+  --overlay: #0b0f1966;
+  --focus: #2f5b94;
+  --shadow: 0 1px 2px #0b0f190d, 0 8px 24px #0b0f1914;
+}
+
+/* System: follow the OS, unless Light was picked in Settings */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    /* ---- IBO palette: dark (black / navy / white) ---- */
+    --bg: #0b0d12;
+    --bg-sidebar: #0f1218;
+    --surface: #141821;
+    --surface-elevated: #181d27;
+    --text: #e9edf3;
+    --text-muted: #9aa3b2;
+    --border: #222836;
+    --border-strong: #2e3546;
+    --hover: #e9edf30d;
+    --active: #6f93d11f;
+    --sage: #6f86ad;
+    --accent: #3d63a3;
+    --accent-hover: #4a71b3;
+    --on-accent: #ffffff;
+    --accent-soft: #3d63a333;
+    --bubble-user: #1a2233;
+    --bubble-assistant: #141821;
+    --code-bg: #00000059;
+    --danger: #f0857a;
+    --danger-soft: #f0857a1a;
+    --overlay: #000000a6;
+    --focus: #7fa2e0;
+    --shadow: 0 1px 2px #00000066, 0 12px 32px #00000080;
+  }
+}
+
+/* Manual choice from Settings → Appearance */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0b0d12;
+  --bg-sidebar: #0f1218;
+  --surface: #141821;
+  --surface-elevated: #181d27;
+  --text: #e9edf3;
+  --text-muted: #9aa3b2;
+  --border: #222836;
+  --border-strong: #2e3546;
+  --hover: #e9edf30d;
+  --active: #6f93d11f;
+  --sage: #6f86ad;
+  --accent: #3d63a3;
+  --accent-hover: #4a71b3;
+  --on-accent: #ffffff;
+  --accent-soft: #3d63a333;
+  --bubble-user: #1a2233;
+  --bubble-assistant: #141821;
+  --code-bg: #00000059;
+  --danger: #f0857a;
+  --danger-soft: #f0857a1a;
+  --overlay: #000000a6;
+  --focus: #7fa2e0;
+  --shadow: 0 1px 2px #00000066, 0 12px 32px #00000080;
 }
 
 body {
   margin: 0;
+  background: var(--bg);
+  color: var(--text);
 }
 
 #root {
   width: 100%;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+/* Settings → General → Text size (saved in this browser). Text that uses rem or inherits follows it */
+:root[data-font-size='small'] {
+  font-size: 14px;
+}
+
+:root[data-font-size='large'] {
+  font-size: 18px;
 }

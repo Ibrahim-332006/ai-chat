@@ -1,5 +1,6 @@
 const { randomUUID } = require('node:crypto');
 const db = require('../db');
+const attachments = require('./attachments');
 
 const insertConversation = db.prepare(
     'INSERT INTO conversations (id, user_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)'
@@ -8,7 +9,7 @@ const selectConversation = db.prepare(
     'SELECT id, title, created_at, updated_at FROM conversations WHERE id = ? AND user_id = ?'
 );
 const selectMessages = db.prepare(
-    'SELECT role, content, created_at FROM messages WHERE conversation_id = ? ORDER BY id'
+    'SELECT id, role, content, created_at FROM messages WHERE conversation_id = ? ORDER BY id'
 );
 const selectList = db.prepare(`
     SELECT c.id, c.title, c.created_at, c.updated_at, COUNT(m.id) AS message_count
@@ -62,6 +63,7 @@ function get(id, userId) {
             role: m.role,
             content: m.content,
             createdAt: m.created_at,
+            attachments: attachments.listForMessage(m.id),
         })),
     };
 }
@@ -70,16 +72,23 @@ function remove(id, userId) {
     return deleteConversation.run(id, userId).changes > 0;
 }
 
-// Saves the user message and the assistant reply together (one transaction),
+// Saves the user message (with its files) and the assistant reply together (one transaction),
 // so history never ends up with a user message that has no answer.
-function addExchange(id, userId, userText, assistantText) {
+function addExchange(id, userId, userText, assistantText, files = []) {
     if (!selectConversation.get(id, userId)) return null;
 
     const now = new Date().toISOString();
+    // A message with only files is named after the first file
+    const title = (userText || files[0]?.name || 'New conversation').slice(0, 40);
     db.exec('BEGIN');
     try {
-        if (countMessages.get(id).n === 0) setTitle.run(userText.slice(0, 40), id);
-        insertMessage.run(id, 'user', userText, now);
+        if (countMessages.get(id).n === 0) setTitle.run(title, id);
+        const { lastInsertRowid } = insertMessage.run(id, 'user', userText, now);
+        attachments.link(
+            files.map((file) => file.id),
+            userId,
+            Number(lastInsertRowid)
+        );
         insertMessage.run(id, 'assistant', assistantText, now);
         touchConversation.run(now, id);
         db.exec('COMMIT');

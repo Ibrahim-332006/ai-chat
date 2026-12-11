@@ -22,22 +22,22 @@
 .auth-card input {
   padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid #8886;
-  background: none;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
   color: inherit;
   font: inherit;
 }
 
 .auth-card small {
-  opacity: 0.6;
+  color: var(--text-muted);
 }
 
 .auth-card button[type='submit'] {
   padding: 10px;
   border-radius: 8px;
   border: none;
-  background: #4f6ef7;
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
   cursor: pointer;
 }
 
@@ -59,6 +59,426 @@
   margin: 0;
 }
 
-.logout {
-  margin-top: auto;
+.auth-card button[type='submit']:not(:disabled):hover {
+  background: var(--accent-hover);
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-weight: 650;
+  font-size: 1.25rem;
+  letter-spacing: 0.18em;
+}
+
+.auth-brand img {
+  border-radius: 10px;
+}
+/* ---------- AxI: login redesign ---------- */
+/* border-box so the 16px padding does not push the page past the screen height */
+.auth {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 100dvh;
+  background: radial-gradient(60rem 30rem at 50% -10%, var(--accent-soft), transparent 70%);
+}
+
+.auth-card {
+  box-sizing: border-box;
+  max-width: 380px;
+  padding: 32px 28px;
+  gap: 14px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  animation: auth-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;}
+
+.auth-brand {
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 0;
+  text-align: center;
+}
+
+.auth-tagline {
+  margin: -6px 0 6px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.auth-card h1 {
+  margin: 0 0 4px;
+  font-size: 1.2rem;
+  text-align: center;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.auth-field label {
+  font-size: 0.85rem;
+  font-weight: 550;
+}
+
+.auth-card input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.auth-card input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Room for the Show/Hide button inside the password box */
+.password-wrap {
+  position: relative;
+  display: flex;
+}
+
+.password-wrap input {
+  padding-inline-end: 64px;
+}
+
+.password-toggle {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.password-toggle:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.auth-card button[type='submit'] {
+  min-height: 44px;
+  margin-top: 4px;
+  font: inherit;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+}
+
+.auth-card .link {
+  padding: 4px;
+  opacity: 1;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+/* --focus is the navy that stays readable on both light and dark cards */
+.auth-card .link span {
+  color: var(--focus);
+  font-weight: 600;
+}
+
+.auth-card .link:hover span {
+  text-decoration: underline;
+}
+
+.auth-theme {
+  position: absolute;
+  top: 16px;
+  inset-inline-end: 16px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.auth-theme:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+@keyframes auth-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Small phones: no card frame, the form uses the full width */
+@media (max-width: 480px) {
+  .auth {
+    align-items: flex-start;
+    padding-top: 72px;
+  }
+
+  .auth-card {
+    padding: 8px 4px;
+    border: none;
+    box-shadow: none;
+    background: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-card {
+    animation: none;
+  }
+
+  .auth-card input,
+  .auth-card button[type='submit'] {
+    transition: none;
+  }
+}
+
+/* ---------- AxI: login motion ---------- */
+/* Soft color blobs that drift behind the card. They never catch clicks */
+.auth-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.auth-glow span {
+  position: absolute;
+  width: 28rem;
+  height: 28rem;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.14;
+  filter: blur(72px);
+  animation: auth-drift 18s ease-in-out infinite alternate;
+}
+
+.auth-glow span:nth-child(1) {
+  top: -8rem;
+  left: -6rem;
+}
+
+.auth-glow span:nth-child(2) {
+  right: -8rem;
+  bottom: -10rem;
+  background: var(--focus);
+  animation-duration: 22s;
+  animation-delay: -6s;
+}
+
+.auth-glow span:nth-child(3) {
+  top: 40%;
+  left: 55%;
+  width: 18rem;
+  height: 18rem;
+  opacity: 0.1;
+  animation-duration: 26s;
+  animation-delay: -12s;
+}
+
+/* The card is positioned so it paints above the blobs */
+.auth-card {
+  position: relative;
+  z-index: 1;
+}
+
+.auth-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Each part fades up a little after the one before it.
+   backwards (not both) so hover transforms still work after it ends */
+.auth-brand,
+.auth-tagline,
+.auth-body > *,
+.auth-card > .link {
+  animation: auth-item 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+.auth-brand {
+  animation-delay: 80ms;
+}
+
+.auth-tagline {
+  animation-delay: 140ms;
+}
+
+.auth-body > h1 {
+  animation-delay: 200ms;
+}
+
+.auth-body > .auth-field {
+  animation-delay: 260ms;
+}
+
+.auth-body > .auth-field + .auth-field {
+  animation-delay: 320ms;
+}
+
+.auth-body > button[type='submit'] {
+  animation-delay: 380ms;
+}
+
+.auth-card > .link {
+  animation-delay: 440ms;
+}
+
+.auth-brand .logo {
+  animation: auth-float 6s ease-in-out 0.6s infinite;
+}
+
+/* A short shake each time an error appears */
+.auth-card .error[role='alert'] {
+  animation: auth-shake 0.4s ease;
+}
+
+.auth-card button[type='submit'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.auth-card button[type='submit']:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px var(--accent-soft);
+}
+
+.auth-card button[type='submit']:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* Busy is also disabled, but it should still look active while the spinner turns */
+.auth-card button[type='submit'][aria-busy='true'] {
+  opacity: 0.85;
+  cursor: progress;
+}
+
+.auth-spinner {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: auth-spin 0.7s linear infinite;
+}
+
+.auth-theme-icon {
+  display: inline-block;
+  animation: auth-turn 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes auth-item {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes auth-drift {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(4rem, 3rem) scale(1.15);
+  }
+}
+
+@keyframes auth-float {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes auth-shake {
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes auth-turn {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
+}
+
+@media (max-width: 480px) {
+  .auth-glow span {
+    width: 18rem;
+    height: 18rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-glow span,
+  .auth-brand,
+  .auth-brand .logo,
+  .auth-tagline,
+  .auth-body > *,
+  .auth-card > .link,
+  .auth-card .error[role='alert'],
+  .auth-theme-icon {
+    animation: none;
+  }
+
+  /* This block comes after the older one, so it has to turn the new transition off again */
+  .auth-card button[type='submit'] {
+    transition: none;
+  }
+
+  .auth-card button[type='submit']:not(:disabled):hover,
+  .auth-card button[type='submit']:not(:disabled):active {
+    transform: none;
+  }
+
+  /* The spinner still means "working", it just turns slower */
+  .auth-spinner {
+    animation-duration: 1.6s;
+  }
 }

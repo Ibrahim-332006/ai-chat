@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { regenerateStream, sendMessageStream } from './api'
+import {
+  deleteAttachment,
+  getAttachmentBlob,
+  regenerateStream,
+  sendMessageStream,
+  uploadAttachment,
+} from './api'
 const encoder = new TextEncoder()
 
 // Builds a fetch Response whose body streams the given chunks
@@ -123,5 +129,103 @@ describe('regenerateStream', () => {
     expect(firstUrl).toBe('/api/conversations/abc/regenerate/stream')
     expect(firstOptions.body).toBe('{}')
     expect(fetchMock.mock.calls[1][1].body).toBe('{"message":"new text"}')
+  })
+})
+
+describe('sendMessageStream with files', () => {
+  it('sends attachmentIds only when there are files', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(async () => streamResponse(['event: done\ndata: {}\n\n']))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await sendMessageStream('abc', 'hi', vi.fn())
+    await sendMessageStream('abc', '', vi.fn(), undefined, ['f1', 'f2'])
+
+    expect(fetchMock.mock.calls[0][1].body).toBe('{"message":"hi"}')
+    expect(fetchMock.mock.calls[1][1].body).toBe('{"message":"","attachmentIds":["f1","f2"]}')
+  })
+})
+
+describe('uploadAttachment', () => {
+  it('sends the file as raw bytes with its type and name, and returns its details', async () => {
+    const details = { id: 'f1', kind: 'text', name: 'تاظحالم.txt', mime: 'text/plain', size: 8 }
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 201, json: async () => details })
+    vi.stubGlobal('fetch', fetchMock)
+    const file = new File(['buy milk'], 'تاظحالم.txt', { type: 'text/plain' })
+
+    expect(await uploadAttachment(file)).toEqual(details)
+
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/attachments')
+    expect(options.method).toBe('POST')
+    expect(options.body).toBe(file)
+    expect(options.headers['Content-Type']).toBe('application/octet-stream')
+    expect(options.headers['X-File-Type']).toBe('text/plain')
+    expect(options.headers['X-File-Name']).toBe(encodeURIComponent('تاظحالم.txt'))
+  })
+
+  it('uses the given type instead of the browser type', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 201, json: async () => ({}) })
+    vi.stubGlobal('fetch', fetchMock)
+    const file = new File(['a,b'], 'data.csv', { type: 'application/vnd.ms-excel' })
+
+    await uploadAttachment(file, { type: 'text/csv' })
+
+    expect(fetchMock.mock.calls[0][1].headers['X-File-Type']).toBe('text/csv')
+  })
+
+  it('throws the server message when the upload is rejected', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 413,
+        json: async () => ({ error: 'file is too large (max 5 MB)' }),
+      }),
+    )
+    const file = new File(['x'], 'big.png', { type: 'image/png' })
+
+    await expect(uploadAttachment(file)).rejects.toThrow('file is too large (max 5 MB)')
+  })
+})
+
+describe('deleteAttachment and getAttachmentBlob', () => {
+  it('deletes a file by id', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 204 })
+    vi.stubGlobal('fetch', fetchMock)
+
+    expect(await deleteAttachment('f1')).toBeNull()
+
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/attachments/f1')
+    expect(options.method).toBe('DELETE')
+  })
+
+  it('returns the file as a blob', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      blob: async () => new Blob(['png'], { type: 'image/png' }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const blob = await getAttachmentBlob('f1')
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/attachments/f1')
+    expect(blob.type).toBe('image/png')
+  })
+
+  it('throws the server message when the file is missing', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 404,
+        json: async () => ({ error: 'attachment not found' }),
+      }),
+    )
+
+    await expect(getAttachmentBlob('nope')).rejects.toThrow('attachment not found')
   })
 })
