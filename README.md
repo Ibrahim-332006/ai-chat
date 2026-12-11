@@ -63,7 +63,8 @@ What the web app does:
 - Streaming replies with a Stop button, and regenerate or edit of the last message
 - Conversation list grouped by date, search (Ctrl+K / Cmd+K) and a full History dialog
 - A menu on each conversation: rename, pin, export as Markdown and delete (pins are saved in this browser only)
-- A collapsible desktop sidebar that leaves a rail of icons: expand, new chat, search, History, account and Settings
+- On desktop the app sits in a floating card with an always-on rail: the logo, a pill with the sidebar toggle, new chat, search and History, and the account menu and Settings at the bottom; the conversation list opens next to it
+- A centered composer card on an empty chat: the text on top, attach and camera in a small pill, send/stop at the end
 - File attachments: images, PDF and text files (up to 4 per message), with upload progress and an error per file, plus a camera button for photos
 - Settings with four tabs:
     - **General:** one icon that cycles the theme (System → Light → Dark), text size and message spacing
@@ -73,7 +74,7 @@ What the web app does:
 - An account menu in the sidebar footer (keyboard shortcuts, theme, log out) and a keyboard shortcuts dialog (Ctrl+/ / Cmd+/)
 - Theme, text size, spacing and the collapsed sidebar are remembered in this browser
 - No empty conversations: a chat is saved only when its first message is sent
-- Works on mobile (the sidebar becomes a drawer) and respects the reduced-motion setting
+- Works on mobile (full screen, the sidebar becomes a drawer) and respects the reduced-motion setting
 
 For the API contract (endpoints, errors, SSE events), see [docs/API.md](docs/API.md).
 
@@ -150,7 +151,7 @@ docs/API.md                         # Full API reference
 - [x] **Phase 3**: Streaming (SSE)
 - [x] **Phase 4**: Database (SQLite via `node:sqlite`, users/sessions/conversations/messages)
 - [x] **Phase 5**: Auth (scrypt password hashing, random session tokens stored hashed — not JWT)
-- [x] **Phase 6**: Quality (tests, lint, logging, Prettier) — backend (63 tests) and frontend (92 tests)
+- [x] **Phase 6**: Quality (tests, lint, logging, Prettier) — backend (63 tests) and frontend (94 tests)
 - [ ] **Phase 7**: DevOps — CI done (GitHub Actions on `main`, `feat/**` and pull requests to `main`: lint, format check, tests, build); Docker and deploy still to do
 - [ ] **Phase 8**: Advanced features — in progress (search, file attachments, camera, conversation menu with pins and Markdown export, redesigned Settings, keyboard shortcuts, collapsed sidebar rail)
 
