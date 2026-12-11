@@ -13,17 +13,17 @@
 
 ## إحنا فين دلوقتي
 
-- **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.1.
+- **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.3.
 - **الـ Branch:** `feat/phase-a-engines` (متفرّع من `main` عند `ca12774`).
 - **`main`:** فيه `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** تمرين A.1 (مكتوب في آخر الملف).
+- **الخطوة الجاية:** A.3 خطوة 1، `src/engines/errors.js` (الخطة في `docs/adr/0001-engine-architecture.md`).
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
 
 1. إنت المطوّر اللي بيكتب الكود، والـ agent هو الـ mentor والـ architect: بيشرح ويخطط ويراجع.
-2. الـ agent مايعدّلش ملفات، ومايعملش ملفات أو يمسحها، ومايثبّتش packages، ومايشغّلش أوامر غير بموافقتك الصريحة.
-3. أي تعديل كود: الـ agent يعرض الكود ويشرح مكانه ووظيفته، وإنت اللي بتضيفه.
+2. الـ agent مايعدّلش الكود، ومايثبّتش packages، ومايشغّلش أوامر بتغيّر حاجة غير بموافقتك الصريحة. الاستثناء الوحيد: `docs/roadmap.md` و `docs/adr/`، دول الـ agent بيحدّثهم بنفسه.
+3. أي تعديل كود: الـ agent يكتب الكود ويشرح مكانه ووظيفته، وإنت اللي بتحطه وتشغّل الـ tests.
 4. كل مفهوم جديد يتشرح قبل ما يتطبق، من الأساسيات للمتقدم.
 5. كل مرحلة فرعية ليها Definition of Done: tests ناجحة، وتوثيق، وأسئلة مراجعة بتجاوبها.
 6. مفيش انتقال لمرحلة جديدة قبل مراجعة اللي قبلها.
@@ -59,6 +59,9 @@
 - merge لـ `feat/redesign` في `main` بـ `--no-ff` (`ca12774`)، بعد ما الـ checks عدّت على النتيجة: root lint و format:check و 63/63 tests، و web lint و 94/94 tests و build ✅. واترفع على `origin/main`.
 - `.env.example`: `ANTHROPIC_API_KEY` و `CUSTOM_AI_API_KEY` فاضيين، يعني مفيش مفاتيح حقيقية.
 - branch جديد `feat/phase-a-engines` من `main` لبداية Phase A.
+- D-010 (محرك Hacking self-hosted) و D-011 (شغلنا الأول، ومحمود بالتوازي) اتسجلوا (`43c700f` و `5e7b3c8`).
+- A.1 اتقفل (مسار الرسالة من الـ composer للرد)، و A.2 اتكتب: `docs/adr/0001-engine-architecture.md`.
+- اتفاق جديد: الـ agent بيحدّث `docs/roadmap.md` و `docs/adr/` بنفسه، والكود إنت اللي بتحطه.
 
 ## حاجات مفتوحة
 
@@ -171,8 +174,8 @@ AxI API (Node)
 
 ### Phase A: Architecture و Foundations (الأسابيع 1–5)
 
-- [ ] A.1 تمرين: مسار رسالة واحدة من الـ composer للرد (قراءة بس).
-- [ ] A.2 أول ADR: `docs/adr/0001-engine-architecture.md`.
+- [x] A.1 تمرين: مسار رسالة واحدة من الـ composer للرد (قراءة بس).
+- [x] A.2 أول ADR: `docs/adr/0001-engine-architecture.md`.
 - [ ] A.3 Engine interface و `EngineRegistry` بدل الـ provider الحالي، مع tests.
 - [ ] A.4 أداة migrations بدل الـ `ALTER` اليدوي في `db.js` (مع backup).
 - [ ] A.5 فصل الـ mode في الـ DB.
@@ -271,7 +274,7 @@ AxI API (Node)
 - حوالي 10 آلاف: API instances ورا load balancer، و Postgres managed، و Redis، و object storage، و CDN.
 - أكتر: `sec/` service منفصل، و autoscaling للمحركات، و workers للأدوات، و quotas، و tracing.
 
-## الخطوة الجاية: تمرين A.1
+## تمرين A.1 (اتقفل، للمراجعة)
 
 1. اقرا `src/ai.js` و `src/ai-custom.js`، والـ controller بتاع الـ messages stream.
 2. ارسم مسار رسالة واحدة: من Enter في الـ composer لحد أول كلمة من الرد على الشاشة. اكتب كل ملف وكل function.
