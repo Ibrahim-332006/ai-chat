@@ -67,7 +67,8 @@
 - [x] `CUSTOM_AI_API_KEY` في `.env.example` فاضي.
 - [ ] تقرر تسيب `feat/search` و `feat/redesign` و `feat/terminal-chat` (الأخير اتمسح من GitHub) ولا تمسحهم. القرار ده بتاعك إنت.
 - [ ] تقرر `CLAUDE.md` يفضل في الـ repo ولا لأ.
-- [ ] محمود: المحرك self-hosted ولا API مستضاف؟ وإيه الـ GPU المتاحة؟
+- [x] محمود: المحرك self-hosted (D-010).
+- [ ] محمود: إيه الـ GPU المتاحة؟ الـ VRAM هو اللي بيحدد حجم الموديل.
 - [ ] Hacking Mode لمين في الأول: إنت وفريقك بس، ولا أي حد يسجّل؟
 
 ## القرارات (هتتحول لـ ADRs)
@@ -81,6 +82,7 @@
 - **D-007 الـ DB:** PostgreSQL في الـ production، و SQLite في الـ dev، وأداة migrations حقيقية.
 - **D-008 الاتصال:** SSE للـ chat، و WebSocket مع xterm.js للـ terminal.
 - **D-009 طريقة الشغل:** إنت بتكتب الكود، والـ agent بيوجّه ويراجع.
+- **D-010 محرك الـ Hacking Mode self-hosted:** الموديل بيشتغل على جهاز محمود (vLLM أو Ollama) بـ API متوافق مع OpenAI، ويتربط عن طريق `SecEngineAdapter`. بيانات الـ engagements مابتخرجش لأي مزوّد خارجي. (اتقرر 2026-12-11)
 
 ## الرؤية
 
