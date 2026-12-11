@@ -16,7 +16,7 @@
 - **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.3.
 - **الـ Branch:** `feat/phase-a-engines` (متفرّع من `main` عند `ca12774`).
 - **`main`:** فيه `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** A.3 خطوة 4، `src/engines/custom.js` (المحرك الـ custom على عقد الـ events).
+- **الخطوة الجاية:** A.3 خطوة 5، `src/engines/registry.js` (الـ `EngineRegistry` اللي بيجمع المحركات).
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
@@ -65,6 +65,7 @@
 - A.3 خطوة 1: `src/engines/errors.js` (`EngineError` و `ENGINE_ERROR_CODES`) و 4 tests (`85d77af`). الـ tests 67/67، والـ lint ✅، والـ format سليم في الـ commit (التحذير المحلي كان بسبب CRLF بس).
 - A.3 خطوة 2: `src/engines/plain-text.js` (`toPlainText` و `textFile`) و `src/engines/mock.js` (`createMockEngine`) و 3 tests (`4758b53`). الـ tests 70/70، والـ lint والـ format ✅. `src/ai.js` لسه زي ما هو لحد الخطوة 7.
 - A.3 خطوة 3: `src/engines/anthropic.js` (`createAnthropicEngine` بـ client متحقن، و `toAnthropic`، وتحويل أخطاء الـ SDK لـ `EngineError`) و 4 tests (`c9725f2`). الـ tests 74/74، والـ lint والـ format ✅.
+- A.3 خطوة 4: `src/engines/custom.js` (`createCustomEngine` بـ `fetch` متحقن، و timeout، وأكواد `EngineError`) و 6 tests، و `Response` اتضاف لـ globals في `eslint.config.js` (`9145e23`). الـ tests 80/80، والـ lint والـ format ✅.
 
 ## حاجات مفتوحة
 

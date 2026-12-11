@@ -48,9 +48,10 @@
 1. `src/engines/errors.js`
 2. `src/engines/plain-text.js` و `src/engines/mock.js` (التحويل لنص مشترك بين الـ mock والـ custom)
 3. `src/engines/anthropic.js`
-4. `src/engines/custom.js`
+4. `src/engines/custom.js` (نفس عقد `{ reply }` الحالي، فالرد بيتقطّع كلمات ومفيش streaming حقيقي)
 5. `src/engines/registry.js`
 6. الـ controller يستخدم الـ registry.
 7. `src/ai.js` يتشال، أو يفضل wrapper مؤقت.
+8. (بعد A.3) `src/engines/openai-compatible.js`: streaming حقيقي من `/v1/chat/completions` لـ vLLM و Ollama، وده اللي هيتربط بجهاز محمود (D-010 و D-011).
 
 كل خطوة ليها tests، ومفيش انتقال للي بعدها قبل ما الـ tests تنجح.
