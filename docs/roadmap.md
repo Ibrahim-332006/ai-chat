@@ -16,7 +16,7 @@
 - **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.3.
 - **الـ Branch:** `feat/phase-a-engines` (متفرّع من `main` عند `ca12774`).
 - **`main`:** فيه `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** A.3 خطوة 2، `src/engines/mock.js` (أول محرك على العقد الجديد بـ events).
+- **الخطوة الجاية:** A.3 خطوة 3، `src/engines/anthropic.js` (محرك Anthropic على عقد الـ events).
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
@@ -63,6 +63,7 @@
 - A.1 اتقفل (مسار الرسالة من الـ composer للرد)، و A.2 اتكتب: `docs/adr/0001-engine-architecture.md`.
 - اتفاق جديد: الـ agent بيحدّث `docs/roadmap.md` و `docs/adr/` بنفسه، والكود إنت اللي بتحطه.
 - A.3 خطوة 1: `src/engines/errors.js` (`EngineError` و `ENGINE_ERROR_CODES`) و 4 tests (`85d77af`). الـ tests 67/67، والـ lint ✅، والـ format سليم في الـ commit (التحذير المحلي كان بسبب CRLF بس).
+- A.3 خطوة 2: `src/engines/plain-text.js` (`toPlainText` و `textFile`) و `src/engines/mock.js` (`createMockEngine`) و 3 tests (`4758b53`). الـ tests 70/70، والـ lint والـ format ✅. `src/ai.js` لسه زي ما هو لحد الخطوة 7.
 
 ## حاجات مفتوحة
 

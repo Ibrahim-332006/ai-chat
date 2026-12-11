@@ -46,7 +46,7 @@
 ## خطة التنفيذ (A.3)
 
 1. `src/engines/errors.js`
-2. `src/engines/mock.js`
+2. `src/engines/plain-text.js` و `src/engines/mock.js` (التحويل لنص مشترك بين الـ mock والـ custom)
 3. `src/engines/anthropic.js`
 4. `src/engines/custom.js`
 5. `src/engines/registry.js`
