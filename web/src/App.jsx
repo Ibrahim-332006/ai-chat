@@ -34,6 +34,12 @@ function isDarkTheme(theme) {
     return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
 }
 const SIDEBAR_KEY = 'axi-sidebar';
+// The rail of icons is desktop only (same width as the CSS media queries)
+const DESKTOP_QUERY = '(min-width: 701px)';
+
+function getIsDesktop() {
+    return window.matchMedia?.(DESKTOP_QUERY).matches ?? false;
+}
 
 // Desktop only: remembers a collapsed sidebar (storage can be blocked, e.g. private mode)
 function getSidebarCollapsed() {
@@ -89,6 +95,23 @@ function HistoryIcon() {
         </svg>
     );
 }
+// Settings icon: same size and stroke as the other rail icons (the ⚙ glyph looked different on each system)
+function GearIcon() {
+    return (
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="1.75" />
+            <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+        </svg>
+    );
+}
+
 export default function App({ onLogout }) {
     const [conversations, setConversations] = useState([]);
     const [activeId, setActiveId] = useState(null);
@@ -102,6 +125,7 @@ export default function App({ onLogout }) {
     const [copiedIndex, setCopiedIndex] = useState(null);
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(getSidebarCollapsed);
+    const [isDesktop, setIsDesktop] = useState(getIsDesktop);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [historyOpen, setHistoryOpen] = useState(false);
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -113,8 +137,8 @@ export default function App({ onLogout }) {
     const bottomRef = useRef(null);
 
     const searchRef = useRef(null);
-    const collapseRef = useRef(null);
-    const expandRef = useRef(null);
+    // The rail's open/close button: the only sidebar toggle, so the focus can stay on it
+    const railToggleRef = useRef(null);
 
     const fileInputRef = useRef(null);
     const fileKeyRef = useRef(0);
@@ -180,6 +204,15 @@ export default function App({ onLogout }) {
         return () => {
             cancelled = true;
         };
+    }, []);
+
+    // Follow the window size, so the rail shows or hides when crossing the desktop width
+    useEffect(() => {
+        const query = window.matchMedia?.(DESKTOP_QUERY);
+        if (!query?.addEventListener) return;
+        const onChange = (e) => setIsDesktop(e.matches);
+        query.addEventListener('change', onChange);
+        return () => query.removeEventListener('change', onChange);
     }, []);
 
     useEffect(() => {
@@ -344,13 +377,13 @@ export default function App({ onLogout }) {
         setThemeChoice(next);
     }
 
-    // flushSync puts the new layout on screen first, so the focus can move right away
-    // to the button that undoes this (the keyboard user is never left on a hidden button)
+    // The rail toggle stays on screen and only changes its label; flushSync renders that first,
+    // so the keyboard focus stays on the button that undoes this
     function toggleSidebar() {
         const next = !collapsed;
         saveSidebarCollapsed(next);
         flushSync(() => setCollapsed(next));
-        (next ? expandRef : collapseRef).current?.focus();
+        railToggleRef.current?.focus();
     }
     // Rail → Search: show the sidebar again and put the cursor in the search box (like Ctrl+K)
     function expandAndSearch() {
@@ -579,7 +612,79 @@ export default function App({ onLogout }) {
     }
 
     return (
-        <div className={`app ${collapsed ? 'sidebar-collapsed' : ''}`}>
+        <div className={`app ${collapsed ? 'sidebar-collapsed' : ''} ${isDesktop ? 'has-rail' : ''}`}>
+            {/* Desktop only: the rail of icons is always on screen, and the sidebar opens next to it */}
+            {isDesktop && (
+                <nav className="rail" aria-label="Sidebar shortcuts">
+                    <Logo className="rail-logo" />
+                    <div className="rail-group">
+                        <button
+                            ref={railToggleRef}
+                            type="button"
+                            className="rail-button rail-toggle"
+                            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                            aria-controls="sidebar"
+                            aria-expanded={String(!collapsed)}
+                            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                            onClick={toggleSidebar}
+                        >
+                            <PanelIcon />
+                        </button>
+                        <button
+                            type="button"
+                            className="rail-button"
+                            aria-label="New chat"
+                            title="New chat"
+                            onClick={newConversation}
+                        >
+                            <PlusIcon />
+                        </button>
+                        <button
+                            type="button"
+                            className="rail-button"
+                            aria-label="Search conversations"
+                            title={IS_MAC ? 'Search (⌘K)' : 'Search (Ctrl+K)'}
+                            onClick={expandAndSearch}
+                        >
+                            <SearchIcon />
+                        </button>
+                        <button
+                            type="button"
+                            className="rail-button"
+                            aria-label="History"
+                            aria-haspopup="dialog"
+                            title="History"
+                            onClick={() => setHistoryOpen(true)}
+                        >
+                            <HistoryIcon />
+                        </button>
+                    </div>
+                    {/* With the sidebar open, the account menu and Settings are in its footer instead */}
+                    {collapsed && (
+                        <div className="rail-bottom">
+                            <Menu
+                                label={email ? `Account: ${email}` : 'Account'}
+                                buttonClassName="rail-button"
+                                icon={
+                                    <span className="account-avatar" aria-hidden="true">
+                                        {email.charAt(0).toUpperCase() || '?'}
+                                    </span>
+                                }
+                                items={accountItems}
+                            />
+                            <button
+                                type="button"
+                                className="rail-button"
+                                aria-label="Settings"
+                                title="Settings"
+                                onClick={() => setSettingsOpen(true)}
+                            >
+                                <GearIcon />
+                            </button>
+                        </div>
+                    )}
+                </nav>
+            )}
             <div
                 className={`backdrop ${sidebarOpen ? 'open' : ''}`}
                 aria-hidden="true"
@@ -587,32 +692,26 @@ export default function App({ onLogout }) {
             />
             <aside id="sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
                 <div className="brand">
-                    <Logo className="brand-mark" />
+                    {/* On desktop the logo is at the top of the rail */}
+                    {!isDesktop && <Logo className="brand-mark" />}
                     <span className="brand-name">AxI</span>
-                    <button
-                        ref={collapseRef}
-                        type="button"
-                        className="settings-button sidebar-toggle"
-                        aria-label="Collapse sidebar"
-                        aria-controls="sidebar"
-                        aria-expanded="true"
-                        title="Collapse sidebar"
-                        onClick={toggleSidebar}
-                    >
-                        <PanelIcon />
-                    </button>
                 </div>
-                <button className="new-chat" onClick={newConversation}>
-                    + New chat
-                </button>
-                <button
-                    type="button"
-                    className="new-chat"
-                    aria-haspopup="dialog"
-                    onClick={() => setHistoryOpen(true)}
-                >
-                    History
-                </button>
+                {/* On desktop New chat and History are in the rail */}
+                {!isDesktop && (
+                    <>
+                        <button className="new-chat" onClick={newConversation}>
+                            + New chat
+                        </button>
+                        <button
+                            type="button"
+                            className="new-chat"
+                            aria-haspopup="dialog"
+                            onClick={() => setHistoryOpen(true)}
+                        >
+                            History
+                        </button>
+                    </>
+                )}
                 <div className="search-wrap">
                     <input
                         ref={searchRef}
@@ -741,76 +840,10 @@ export default function App({ onLogout }) {
                         title="Settings"
                         onClick={() => setSettingsOpen(true)}
                     >
-                        ⚙
+                        <GearIcon />
                     </button>
                 </footer>
             </aside>
-            {/* Desktop only: a thin rail of icons stays where the collapsed sidebar was */}
-            {collapsed && (
-                <nav className="rail" aria-label="Sidebar shortcuts">
-                    <button
-                        ref={expandRef}
-                        type="button"
-                        className="rail-button"
-                        aria-label="Expand sidebar"
-                        aria-controls="sidebar"
-                        aria-expanded="false"
-                        title="Expand sidebar"
-                        onClick={toggleSidebar}
-                    >
-                        <PanelIcon />
-                    </button>
-                    <button
-                        type="button"
-                        className="rail-button"
-                        aria-label="New chat"
-                        title="New chat"
-                        onClick={newConversation}
-                    >
-                        <PlusIcon />
-                    </button>
-                    <button
-                        type="button"
-                        className="rail-button"
-                        aria-label="Search conversations"
-                        title={IS_MAC ? 'Search (⌘K)' : 'Search (Ctrl+K)'}
-                        onClick={expandAndSearch}
-                    >
-                        <SearchIcon />
-                    </button>
-                    <button
-                        type="button"
-                        className="rail-button"
-                        aria-label="History"
-                        aria-haspopup="dialog"
-                        title="History"
-                        onClick={() => setHistoryOpen(true)}
-                    >
-                        <HistoryIcon />
-                    </button>
-                    <div className="rail-bottom">
-                        <Menu
-                            label={email ? `Account: ${email}` : 'Account'}
-                            buttonClassName="rail-button"
-                            icon={
-                                <span className="account-avatar" aria-hidden="true">
-                                    {email.charAt(0).toUpperCase() || '?'}
-                                </span>
-                            }
-                            items={accountItems}
-                        />
-                        <button
-                            type="button"
-                            className="rail-button"
-                            aria-label="Settings"
-                            title="Settings"
-                            onClick={() => setSettingsOpen(true)}
-                        >
-                            ⚙
-                        </button>
-                    </div>
-                </nav>
-            )}
             {settingsOpen && (
                 <Settings
                     email={email}
@@ -840,7 +873,8 @@ export default function App({ onLogout }) {
                 />
             )}
             {shortcutsOpen && <Shortcuts onClose={() => setShortcutsOpen(false)} />}
-            <main className="chat">
+            {/* chat-empty: no messages yet, so the logo and the composer sit together in the middle */}
+            <main className={`chat ${messages.length === 0 ? 'chat-empty' : ''}`}>
                 {/* Same drifting glow as the login page; it never catches clicks */}
                 <div className="chat-glow" aria-hidden="true">
                     <span />
@@ -936,63 +970,9 @@ export default function App({ onLogout }) {
 
                 {cameraOpen && <Camera onCapture={takePhoto} onClose={() => setCameraOpen(false)} />}
 
+                {/* A card: the text on top, then a tools row (attach and camera at the start, send/stop at the end).
+                    The text comes first in the DOM too, so Tab reaches it before the buttons */}
                 <form className="composer" onSubmit={send}>
-                    <input
-                        ref={fileInputRef}
-                        type="file"
-                        multiple
-                        accept={ACCEPT}
-                        hidden
-                        onChange={pickFiles}
-                    />
-                    <button
-                        type="button"
-                        className="composer-btn attach"
-                        aria-label="Attach files"
-                        title={`Attach files (max ${MAX_FILES})`}
-                        disabled={sending || editingMessage || pending.length >= MAX_FILES}
-                        onClick={() => fileInputRef.current?.click()}
-                    >
-                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                            <path
-                                d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                        </svg>
-                    </button>
-                    <input
-                        ref={cameraInputRef}
-                        type="file"
-                        accept="image/*"
-                        capture="environment"
-                        hidden
-                        onChange={pickFiles}
-                    />
-                    <button
-                        type="button"
-                        className="composer-btn attach"
-                        aria-label="Take a photo"
-                        title="Take a photo"
-                        disabled={sending || editingMessage || pending.length >= MAX_FILES}
-                        onClick={openCamera}
-                    >
-                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                            <path
-                                d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                            <circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
-                        </svg>
-                    </button>
-
                     <textarea
                         value={input}
                         dir="auto"
@@ -1008,41 +988,99 @@ export default function App({ onLogout }) {
                         placeholder="Type a message…"
                         maxLength={2000}
                     />
-                    {sending ? (
-                        <button
-                            key="stop"
-                            type="button"
-                            className="composer-btn stop"
-                            aria-label="Stop generating"
-                            title="Stop"
-                            onClick={stop}
-                        >
-                            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                                <rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor" />
-                            </svg>
-                        </button>
-                    ) : (
-                        <button
-                            key="send"
-                            type="submit"
-                            className="composer-btn"
-                            aria-label="Send message"
-                            title="Send (Enter)"
-                            disabled={!canSend}
-                        >
-                            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                                <path
-                                    d="M12 19V5M5 12l7-7 7 7"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2.25"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                />
-                            </svg>
-                        </button>
-                    )}
-
+                    <div className="composer-toolbar">
+                        <div className="composer-tools">
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                multiple
+                                accept={ACCEPT}
+                                hidden
+                                onChange={pickFiles}
+                            />
+                            <button
+                                type="button"
+                                className="composer-btn attach"
+                                aria-label="Attach files"
+                                title={`Attach files (max ${MAX_FILES})`}
+                                disabled={sending || editingMessage || pending.length >= MAX_FILES}
+                                onClick={() => fileInputRef.current?.click()}
+                            >
+                                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path
+                                        d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    />
+                                </svg>
+                            </button>
+                            <input
+                                ref={cameraInputRef}
+                                type="file"
+                                accept="image/*"
+                                capture="environment"
+                                hidden
+                                onChange={pickFiles}
+                            />
+                            <button
+                                type="button"
+                                className="composer-btn attach"
+                                aria-label="Take a photo"
+                                title="Take a photo"
+                                disabled={sending || editingMessage || pending.length >= MAX_FILES}
+                                onClick={openCamera}
+                            >
+                                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path
+                                        d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    />
+                                    <circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
+                                </svg>
+                            </button>
+                        </div>
+                        {sending ? (
+                            <button
+                                key="stop"
+                                type="button"
+                                className="composer-btn stop"
+                                aria-label="Stop generating"
+                                title="Stop"
+                                onClick={stop}
+                            >
+                                <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor" />
+                                </svg>
+                            </button>
+                        ) : (
+                            <button
+                                key="send"
+                                type="submit"
+                                className="composer-btn"
+                                aria-label="Send message"
+                                title="Send (Enter)"
+                                disabled={!canSend}
+                            >
+                                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path
+                                        d="M12 19V5M5 12l7-7 7 7"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2.25"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    />
+                                </svg>
+                            </button>
+                        )}
+                    </div>
                 </form>
             </main>
         </div>

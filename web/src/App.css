@@ -852,15 +852,6 @@
 }
 
 /* ---------- AxI: desktop sidebar collapse ---------- */
-.sidebar-toggle {
-  margin-inline-start: auto;
-}
-
-/* The panel icon has its divider on the left; flip it when the sidebar is on the right */
-[dir='rtl'] .sidebar-toggle svg {
-  transform: scaleX(-1);
-}
-
 @media (min-width: 701px) {
   .sidebar {
     /* Opening: visible at once. Closing: hidden only after the slide ends */
@@ -880,7 +871,6 @@
 }
 
 @media (max-width: 700px) {
-  .sidebar-toggle,
   .rail {
     display: none;
   }
@@ -940,8 +930,8 @@
   gap: 6px;
 }
 
-/* The panel icon flips when the sidebar is on the right, like .sidebar-toggle */
-[dir='rtl'] .rail > :first-child svg {
+/* The panel icon has its divider on the start side; flip it when the page is right to left */
+[dir='rtl'] .rail-toggle svg {
   transform: scaleX(-1);
 }
 
@@ -998,6 +988,49 @@
   .rail-button:active {
     transform: none;
   }
+}
+
+/* ---------- AxI: always-on rail (desktop) ---------- */
+/* On screen from the start (no grow-in), and above the sidebar while it slides under it */
+.app.has-rail .rail {
+  position: relative;
+  z-index: 2;
+  gap: 10px;
+  animation: none;
+  /* Short windows: scroll instead of cutting off the bottom pill (no visible scrollbar) */
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.rail-logo {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+}
+
+/* The main actions sit together in one pill */
+.rail-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.rail-group .rail-button {
+  width: 36px;
+  height: 36px;
+}
+
+/* The toggle looks pressed while the sidebar is open */
+.rail-toggle[aria-expanded='true'] {
+  background: var(--active);
+  color: var(--text);
 }
 
 /* ---------- AxI: attachments inside messages ---------- */
@@ -1195,6 +1228,169 @@
 @media (prefers-reduced-motion: reduce) {
   .pending-spinner {
     animation: none;
+  }
+}
+
+/* ---------- AxI: composer card (text on top, tools row below) ---------- */
+/* Overrides the older .composer rules above: same tokens, so Light/Dark still follow Settings */
+.composer {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  box-sizing: border-box;
+  width: calc(100% - 32px);
+  max-width: 640px;
+  margin: 8px auto 16px;
+  padding: 10px 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+/* The ring moves from the textarea to the whole card */
+.composer:focus-within {
+  border-color: var(--border-strong);
+  box-shadow:
+    var(--shadow),
+    0 0 0 3px var(--accent-soft);
+}
+
+.composer textarea,
+.composer textarea:focus {
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+.composer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.composer-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.composer .composer-btn {
+  width: 36px;
+  height: 36px;
+}
+
+/* Files, errors and the edit note line up with the card */
+.pending-files,
+.error,
+.editing {
+  box-sizing: border-box;
+  width: calc(100% - 32px);
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.pending-files {
+  padding-inline: 0;
+}
+
+/* No messages yet: the logo and the card sit together in the middle of the page */
+.chat-empty .messages {
+  flex: none;
+  margin-top: auto;
+  padding-bottom: 8px;
+}
+
+.chat-empty .composer {
+  margin-bottom: auto;
+}
+
+@media (max-width: 480px) {
+  .composer,
+  .pending-files,
+  .error,
+  .editing {
+    width: calc(100% - 16px);
+  }
+
+  .composer {
+    margin-bottom: 8px;
+    border-radius: 16px;
+  }
+}
+
+/* Bigger touch targets on phones and tablets */
+@media (pointer: coarse) {
+  .composer .composer-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer {
+    transition: none;
+  }
+}
+
+/* ---------- AxI: closer to the reference design ---------- */
+/* Attach and camera sit together in a small pill */
+.composer-tools {
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.composer-tools .composer-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+
+/* Desktop rail: no divider line, so it floats like the reference */
+.app.has-rail .rail {
+  border-inline-end: none;
+}
+
+/* The account menu and Settings at the bottom of the rail get the same pill as the actions on top */
+.app.has-rail .rail-bottom {
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.app.has-rail .rail-bottom .rail-button {
+  width: 36px;
+  height: 36px;
+}
+
+/* Keep big touch targets on phones and tablets */
+@media (pointer: coarse) {
+  .composer-tools .composer-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* ---------- AxI: desktop rail color ---------- */
+/* The app fills the whole page. The rail uses the page color, so the sidebar is hidden behind it while it slides */
+@media (min-width: 701px) {
+  .app.has-rail .rail {
+    background: var(--bg);
   }
 }
 
