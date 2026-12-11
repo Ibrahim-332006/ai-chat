@@ -840,7 +840,8 @@ export default function App({ onLogout }) {
                 />
             )}
             {shortcutsOpen && <Shortcuts onClose={() => setShortcutsOpen(false)} />}
-            <main className="chat">
+            {/* chat-empty: no messages yet, so the logo and the composer sit together in the middle */}
+            <main className={`chat ${messages.length === 0 ? 'chat-empty' : ''}`}>
                 {/* Same drifting glow as the login page; it never catches clicks */}
                 <div className="chat-glow" aria-hidden="true">
                     <span />
@@ -936,63 +937,9 @@ export default function App({ onLogout }) {
 
                 {cameraOpen && <Camera onCapture={takePhoto} onClose={() => setCameraOpen(false)} />}
 
+                {/* A card: the text on top, then a tools row (attach and camera at the start, send/stop at the end).
+                    The text comes first in the DOM too, so Tab reaches it before the buttons */}
                 <form className="composer" onSubmit={send}>
-                    <input
-                        ref={fileInputRef}
-                        type="file"
-                        multiple
-                        accept={ACCEPT}
-                        hidden
-                        onChange={pickFiles}
-                    />
-                    <button
-                        type="button"
-                        className="composer-btn attach"
-                        aria-label="Attach files"
-                        title={`Attach files (max ${MAX_FILES})`}
-                        disabled={sending || editingMessage || pending.length >= MAX_FILES}
-                        onClick={() => fileInputRef.current?.click()}
-                    >
-                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                            <path
-                                d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                        </svg>
-                    </button>
-                    <input
-                        ref={cameraInputRef}
-                        type="file"
-                        accept="image/*"
-                        capture="environment"
-                        hidden
-                        onChange={pickFiles}
-                    />
-                    <button
-                        type="button"
-                        className="composer-btn attach"
-                        aria-label="Take a photo"
-                        title="Take a photo"
-                        disabled={sending || editingMessage || pending.length >= MAX_FILES}
-                        onClick={openCamera}
-                    >
-                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                            <path
-                                d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                            <circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
-                        </svg>
-                    </button>
-
                     <textarea
                         value={input}
                         dir="auto"
@@ -1008,41 +955,99 @@ export default function App({ onLogout }) {
                         placeholder="Type a message…"
                         maxLength={2000}
                     />
-                    {sending ? (
-                        <button
-                            key="stop"
-                            type="button"
-                            className="composer-btn stop"
-                            aria-label="Stop generating"
-                            title="Stop"
-                            onClick={stop}
-                        >
-                            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                                <rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor" />
-                            </svg>
-                        </button>
-                    ) : (
-                        <button
-                            key="send"
-                            type="submit"
-                            className="composer-btn"
-                            aria-label="Send message"
-                            title="Send (Enter)"
-                            disabled={!canSend}
-                        >
-                            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                                <path
-                                    d="M12 19V5M5 12l7-7 7 7"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2.25"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                />
-                            </svg>
-                        </button>
-                    )}
-
+                    <div className="composer-toolbar">
+                        <div className="composer-tools">
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                multiple
+                                accept={ACCEPT}
+                                hidden
+                                onChange={pickFiles}
+                            />
+                            <button
+                                type="button"
+                                className="composer-btn attach"
+                                aria-label="Attach files"
+                                title={`Attach files (max ${MAX_FILES})`}
+                                disabled={sending || editingMessage || pending.length >= MAX_FILES}
+                                onClick={() => fileInputRef.current?.click()}
+                            >
+                                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path
+                                        d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    />
+                                </svg>
+                            </button>
+                            <input
+                                ref={cameraInputRef}
+                                type="file"
+                                accept="image/*"
+                                capture="environment"
+                                hidden
+                                onChange={pickFiles}
+                            />
+                            <button
+                                type="button"
+                                className="composer-btn attach"
+                                aria-label="Take a photo"
+                                title="Take a photo"
+                                disabled={sending || editingMessage || pending.length >= MAX_FILES}
+                                onClick={openCamera}
+                            >
+                                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path
+                                        d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    />
+                                    <circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
+                                </svg>
+                            </button>
+                        </div>
+                        {sending ? (
+                            <button
+                                key="stop"
+                                type="button"
+                                className="composer-btn stop"
+                                aria-label="Stop generating"
+                                title="Stop"
+                                onClick={stop}
+                            >
+                                <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor" />
+                                </svg>
+                            </button>
+                        ) : (
+                            <button
+                                key="send"
+                                type="submit"
+                                className="composer-btn"
+                                aria-label="Send message"
+                                title="Send (Enter)"
+                                disabled={!canSend}
+                            >
+                                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path
+                                        d="M12 19V5M5 12l7-7 7 7"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2.25"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    />
+                                </svg>
+                            </button>
+                        )}
+                    </div>
                 </form>
             </main>
         </div>
