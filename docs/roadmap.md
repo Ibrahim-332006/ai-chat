@@ -1,0 +1,281 @@
+# AxI: الـ Roadmap وسجل التقدم
+
+> ده ملف ذاكرة المشروع. في أول كل جلسة اقراه، وكمّل من "إحنا فين دلوقتي".
+>
+> آخر تحديث: 2026-12-11
+
+## إزاي نستخدم الملف ده
+
+- في أول كل جلسة: "اقرا `docs/roadmap.md` وكمّل من الخطوة الجاية".
+- بعد كل خطوة بتخلص: حدّث "إحنا فين دلوقتي"، وعلّم الخطوة `[x]` في الـ Roadmap، وزوّد سطر في "سجل الشغل".
+- كل قرار معماري كبير يتكتب ADR في `docs/adr/` (الفولدر لسه ماتعملش، وأول واحد هو خطوة A.2).
+- الملف ده بيتعدل مع الكود في نفس الـ commit، عشان التاريخ يفضل مظبوط.
+
+## إحنا فين دلوقتي
+
+- **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.1.
+- **الـ Branch:** `feat/redesign` (متفرّع من `feat/search`).
+- **الخطوة الجاية:** تمرين A.1 (مكتوب في آخر الملف).
+- **مستنيين:**
+    - merge لـ `feat/search` في `main` (إنت، من GitHub).
+    - قرارات محمود عن محرك الـ Hacking Mode.
+
+## قواعد الشغل في Phase 2
+
+1. إنت المطوّر اللي بيكتب الكود، والـ agent هو الـ mentor والـ architect: بيشرح ويخطط ويراجع.
+2. الـ agent مايعدّلش ملفات، ومايعملش ملفات أو يمسحها، ومايثبّتش packages، ومايشغّلش أوامر غير بموافقتك الصريحة.
+3. أي تعديل كود: الـ agent يعرض الكود ويشرح مكانه ووظيفته، وإنت اللي بتضيفه.
+4. كل مفهوم جديد يتشرح قبل ما يتطبق، من الأساسيات للمتقدم.
+5. كل مرحلة فرعية ليها Definition of Done: tests ناجحة، وتوثيق، وأسئلة مراجعة بتجاوبها.
+6. مفيش انتقال لمرحلة جديدة قبل مراجعة اللي قبلها.
+7. قواعد `CLAUDE.md` لسه سارية: لهجة مصرية، ومفيش secrets في git، ومفيش `reset` أو `force push`، و backup قبل أي migration خطيرة.
+
+## سجل الشغل
+
+### Phase 1 (اللي اتبنى قبل كده)
+
+- Backend بـ Node: auth بـ sessions و scrypt، ومحادثات ورسايل في SQLite، و streaming بـ SSE، و regenerate و edit، و rate limit، و validation بـ `zod`.
+- AI providers: `auto` و `mock` و `anthropic` و `custom`.
+- Attachments (صور و PDF ونصوص) وتصوير بالكاميرا.
+- Frontend بـ React و Vite: search (Ctrl+K)، و History، وقايمة المحادثة (rename و pin و export و delete)، و Settings بـ tabs، و login جديدة، و AxI rebrand، و keyboard shortcuts.
+- CI على GitHub Actions: lint و format و tests و build.
+
+### 2026-12-11
+
+- مراجعة `feat/search` قبل الـ merge: متقدم على `main` بـ 53 commit ومش متأخر، و lint و format:check ✅، و tests 63/63 (backend) و 92/92 (web) ✅، و build ✅.
+- فحص أمان: مفيش secrets ولا ملفات حساسة في الـ commits، و `.gitignore` بيغطي `.env` و `data/`.
+- مراجعة `src/db.js`: بس `CREATE TABLE IF NOT EXISTS attachments`، ومفيش `ALTER` ولا `DROP`. آمن.
+- Backup للـ database: `data/backups/ai-chat-2026-12-11T09-05-57.db` (integrity ok، وعدد الصفوف مطابق).
+- Redesign على `feat/redesign` (كلها tests ✅، والـ web بقى 94 test):
+    - `49149ac` الـ composer بقى كارت، ومتوسّط مع اللوجو في المحادثة الفاضية.
+    - `64a1f14` rail ظاهر دايمًا على الـ desktop، والـ sidebar بيفتح جنبه.
+    - `aacc886` composer أضيق (640px)، و pills، وأيقونة Settings بـ SVG.
+    - `a175e7b` كارت عايم للتطبيق (اتجرّب).
+    - `b37751d` تنضيف الـ CSS، والـ rail بيعمل scroll في الشبابيك القصيرة.
+    - `1ac5021` تحديث الـ README.
+    - `40c5db3` رجوع التطبيق للصفحة كلها (الكارت العايم اتشال).
+- كتابة تقرير Phase 2 (Architecture و Roadmap)، والموافقة على كل الاقتراحات.
+- عمل الملف ده.
+
+## حاجات مفتوحة
+
+- [ ] merge لـ `feat/search` في `main` من GitHub (هو الأول).
+- [ ] بعدها: PR لـ `feat/redesign` على `main`.
+- [ ] تتأكد إن `CUSTOM_AI_API_KEY` في `.env.example` فاضي أو placeholder.
+- [ ] تقرر `CLAUDE.md` يفضل في الـ repo ولا لأ.
+- [ ] محمود: المحرك self-hosted ولا API مستضاف؟ وإيه الـ GPU المتاحة؟
+- [ ] Hacking Mode لمين في الأول: إنت وفريقك بس، ولا أي حد يسجّل؟
+
+## القرارات (هتتحول لـ ADRs)
+
+- **D-001 Modular Monolith + Engine Adapters:** backend واحد مقسوم لـ `core/` و `normal/` و `sec/` و `engines/` بحدود صارمة. الاستثناء: محرك الـ Hacking والـ Tool Runner على جهاز محمود، ومعزولين فيزيائيًا.
+- **D-002 الـ mode بيتحدد من الـ DB:** من الـ conversation أو الـ engagement المتخزن، مش من الـ request.
+- **D-003 Step-up auth:** دخول Hacking Mode محتاج TOTP أو WebAuthn وصلاحية (role)، و session أقصر.
+- **D-004 التصريح جوه النظام:** Scope enforcement، و Plan / Approve / Execute، و audit log. الموديل مش هو اللي بيقرر الصلاحية.
+- **D-005 تأثيرات الانتقال:** Canvas 2D للـ binary rain، و CSS للـ glitch والألوان، و WebGL اختياري بعدين، و crossfade مع `prefers-reduced-motion`.
+- **D-006 TypeScript بالتدريج:** يبدأ في Phase A ملف ملف.
+- **D-007 الـ DB:** PostgreSQL في الـ production، و SQLite في الـ dev، وأداة migrations حقيقية.
+- **D-008 الاتصال:** SSE للـ chat، و WebSocket مع xterm.js للـ terminal.
+- **D-009 طريقة الشغل:** إنت بتكتب الكود، والـ agent بيوجّه ويراجع.
+
+## الرؤية
+
+AxI منتجين على نفس الأساس: حساب واحد، و shell واحد، و design system واحد. وتحتهم محركين، وشخصيتين، ونموذجين صلاحيات، ونوعين بيانات.
+
+- **Normal Mode:** مساعد عام بمستوى ChatGPT و Gemini. محوره المحادثة.
+- **Hacking Mode:** بيئة أمن سيبراني أخلاقي. محوره الـ Engagement: هدف، وتصريح مكتوب، و scope، وأدوات، و findings، وتقرير.
+
+```text
+AxI
+├── Normal Mode  → Conversations → Messages, Files, Memory
+└── Hacking Mode → Engagements
+                    ├── Scope (targets + authorization proof + time window)
+                    ├── Sessions (chat + terminal)
+                    ├── Tool Runs (planned → approved → executed → logged)
+                    ├── Findings (severity, evidence, remediation)
+                    └── Report
+```
+
+اللي بيميّز المنتج:
+
+1. Scope enforcement حقيقي قبل أي أداة.
+2. Plan / Approve / Execute، وكل خطوة متسجلة.
+3. Audit trail مايتعدلش.
+4. تقرير احترافي بيتولّد من الـ findings.
+5. انتقال بين الوضعين ليه هوية.
+
+## الـ Architecture
+
+```text
+Browser (React)
+  │  HTTPS (SSE for chat, WebSocket for terminal)
+  ▼
+AxI API (Node)
+  ├── core/     auth, sessions, users, audit log, rate limits
+  ├── normal/   conversations, messages, files
+  ├── sec/      engagements, scope, findings, tool-run approvals
+  └── engines/  EngineRegistry → NormalEngineAdapter | SecEngineAdapter
+        │                              │
+        ▼                              ▼  WireGuard / mTLS
+  Anthropic / custom API        Mahmoud's Machine
+                                  ├── Sec LLM (OpenAI-compatible API)
+                                  └── Tool Runner (sandbox, egress to scope only)
+```
+
+### فصل المحركين
+
+- **العقد:** كل محرك بيحقق `stream(messages, options, signal)` وبيرجّع events موحدة: `text` و `tool_call` و `done` و `error`.
+- **الـ Routing:** من الـ mode المتخزن في الـ DB.
+- **Context isolation:** كل query بتفلتر على الـ mode، ولكل وضع system prompt و memory منفصلين.
+- **Credentials:** مفتاح لكل محرك في `.env`.
+- **Errors:** codes موحدة (`ENGINE_UNAVAILABLE` و `ENGINE_TIMEOUT` و `SCOPE_VIOLATION`)، و circuit breaker لكل محرك.
+- **Rate limits:** buckets لكل user ولكل mode، و quota منفصلة للأدوات.
+- **Resources:** queue للأدوات، وحد concurrency، و timeout لكل tool run.
+- **محرك جديد:** adapter جديد في `EngineRegistry` و config.
+
+### Mode Switching
+
+- `ModeProvider` (React context) و `data-mode` على `<html>`، و tokens لكل وضع.
+- State machine: `idle → leaving → transitioning → entering → idle`.
+- واجهة Hacking بتتحمّل بـ `React.lazy` أثناء الـ animation.
+- الـ Timeline حوالي 1.5 ثانية، و Esc يتخطاه: 0–300ms الواجهة تبهت، و 200–900ms binary rain، و 700–1100ms glitch وتغيير الـ tokens، و 1000–1500ms واجهة Hacking تظهر. والرجوع بالعكس.
+- الأداء: `requestAnimationFrame`، وحد لـ `devicePixelRatio`، ووقف الـ canvas مع `visibilitychange`، والهدف 60fps.
+
+### Normal Mode
+
+اختيار الموديل، و code highlighting، و command palette، و folders و tags، و memory خاصة. وأول خطوة تقنية: تقسيم `App.jsx`.
+
+### Hacking Mode
+
+```text
+┌ Status: Engagement │ Scope ✓ │ Engine ● │ Runner ● │ Jobs ┐
+├ Rail ┬──── AI Analyst (chat) ────┬── Findings / Scope ──┤
+│ Eng. │ Plan card + [Approve]     │ ▲ High  SQLi /login  │
+│ list ├──── Terminal (xterm.js) ──┼── Activity timeline ─┤
+└──────┴───────────────────────────┴──────────────────────┘
+```
+
+- Commands: `/scope` و `/plan` و `/run` و `/finding` و `/report`.
+- الهوية: أسود فحمي، ولون إشارة كهرماني أو cyan، و monospace، و scanlines خفيفة، و rain ambient تقدر تقفله.
+
+## الـ Roadmap (6–12 شهر)
+
+علّم `[x]` على كل خطوة تخلص.
+
+### Phase A: Architecture و Foundations (الأسابيع 1–5)
+
+- [ ] A.1 تمرين: مسار رسالة واحدة من الـ composer للرد (قراءة بس).
+- [ ] A.2 أول ADR: `docs/adr/0001-engine-architecture.md`.
+- [ ] A.3 Engine interface و `EngineRegistry` بدل الـ provider الحالي، مع tests.
+- [ ] A.4 أداة migrations بدل الـ `ALTER` اليدوي في `db.js` (مع backup).
+- [ ] A.5 فصل الـ mode في الـ DB.
+- [ ] A.6 تقسيم `App.jsx` لـ components و hooks.
+- [ ] A.7 بداية TypeScript على ملفات صغيرة.
+- [ ] A.8 تقييم الـ backend framework الحالي مقارنة بـ Fastify (ADR).
+
+هتتعلم: Software architecture، و DB design، و refactoring آمن، و ADRs.
+
+### Phase B: Mode Switching (الأسابيع 5–10)
+
+- [ ] B.1 `ModeProvider` و tokens لكل وضع.
+- [ ] B.2 الـ transition state machine.
+- [ ] B.3 Binary rain بالـ Canvas 2D.
+- [ ] B.4 Glitch بالـ CSS.
+- [ ] B.5 زرار الـ Switch و shortcut.
+- [ ] B.6 قياس الأداء و reduced-motion.
+- [ ] B.7 (اختياري) WebGL shaders أو View Transitions API.
+
+هتتعلم: Canvas، و animation، و state machines، و profiling.
+
+### Phase C: Normal Mode (الأسابيع 8–14، بالتوازي مع B)
+
+- [ ] C.1 اختيار الموديل.
+- [ ] C.2 Code highlighting ونسخ الأكواد.
+- [ ] C.3 Command palette.
+- [ ] C.4 Folders و tags للمحادثات.
+- [ ] C.5 Memory خاصة بالـ Normal.
+
+هتتعلم: Frontend architecture، و UX، و server state.
+
+### Phase D: Hacking Mode (الشهور 4–7)
+
+- [ ] D.1 الواجهة المستقلة.
+- [ ] D.2 Engagements و Scope والتصريح و step-up auth.
+- [ ] D.3 ربط محرك محمود (`SecEngineAdapter`).
+- [ ] D.4 Tool Runner في sandbox.
+- [ ] D.5 الـ Terminal (WebSocket و xterm.js).
+- [ ] D.6 Findings والتقرير.
+
+هتتعلم: Security engineering، و WebSockets، و sandboxing، و authorization design.
+
+### Phase E: Advanced AI (الشهور 7–9)
+
+- [ ] E.1 Context management.
+- [ ] E.2 Memory system.
+- [ ] E.3 Tool calling.
+- [ ] E.4 المهام متعددة الخطوات.
+- [ ] E.5 تحسين الاستجابة والأداء.
+
+هتتعلم: AI integration و agents.
+
+### Phase F: Security و Testing (مستمرة، والتركيز في الشهور 9–10)
+
+- [ ] F.1 Threat model.
+- [ ] F.2 Pentest مصرّح للنظام نفسه.
+- [ ] F.3 اختبار عزل المحركين.
+- [ ] F.4 Load و stress tests.
+- [ ] F.5 مراجعة الصلاحيات وحماية البيانات.
+
+هتتعلم: AppSec و testing.
+
+### Phase G: Production (الشهور 10–12)
+
+- [ ] G.1 PostgreSQL.
+- [ ] G.2 Docker و CI/CD.
+- [ ] G.3 Monitoring (OpenTelemetry و Prometheus و Grafana).
+- [ ] G.4 Backups و disaster recovery.
+- [ ] G.5 خطة الـ scaling.
+
+هتتعلم: DevOps و system design.
+
+## المخاطر
+
+1. قانوني وإساءة استخدام: الحل scope موثّق، وموافقة على كل أداة، و audit log، وشروط استخدام.
+2. Prompt injection من output الأدوات والمواقع: بيانات مش موثوقة، وماتقدرش تشغّل أدوات.
+3. سياسات مزوّدي الموديلات، وجودة الموديلات المحلية.
+4. هروب من الـ sandbox أو SSRF.
+5. تكلفة الـ GPU.
+6. أداء المؤثرات على الأجهزة الضعيفة.
+7. حدود SQLite.
+8. Scope creep على مطور واحد.
+
+## متطلبات جهاز محمود (مبدئية)
+
+- قرار أول: موديل self-hosted ولا proxy لـ API مستضاف.
+- VRAM تقريبي: 7–8B من 8 لـ 16 GB، و 14B حوالي 24 GB، و 32B من 24 لـ 48 GB، و 70B من 80 GB.
+- RAM من 64 GB، و NVMe من 1 TB، و Ubuntu LTS.
+- Serving: vLLM للـ production، أو Ollama و llama.cpp للتجارب، و API متوافق مع OpenAI (`/v1/chat/completions` بـ streaming، و `/health`).
+- Tool Runner على VM أو جهاز منفصل، في VLAN معزولة، و egress للـ scope بس.
+- مفيش ports مفتوحة للإنترنت: WireGuard أو mTLS، ومفتاح API بيتغير، و firewall، و logs.
+
+## التوسع
+
+- حوالي 100 user: سيرفر واحد، و Postgres، و Redis.
+- حوالي 10 آلاف: API instances ورا load balancer، و Postgres managed، و Redis، و object storage، و CDN.
+- أكتر: `sec/` service منفصل، و autoscaling للمحركات، و workers للأدوات، و quotas، و tracing.
+
+## الخطوة الجاية: تمرين A.1
+
+1. اقرا `src/ai.js` و `src/ai-custom.js`، والـ controller بتاع الـ messages stream.
+2. ارسم مسار رسالة واحدة: من Enter في الـ composer لحد أول كلمة من الرد على الشاشة. اكتب كل ملف وكل function.
+3. جاوب: لو عايز تضيف محرك تالت، هتعدّل كام ملف؟
+
+ابعت إجابتك للـ agent يراجعها، وبعدها تكتب ADR 0001.
+
+### أسئلة مراجعة لـ Phase A
+
+1. إيه الفرق بين Modular Monolith و Microservices، وليه بدأنا بالأول؟
+2. ليه الـ mode بيتحدد من الـ DB مش من الـ request؟
+3. يعني إيه Adapter pattern، وإزاي بيخلّي تغيير المحرك سهل؟
+4. ليه `CREATE TABLE IF NOT EXISTS` مش كفاية كـ migrations لمشروع كبير؟
+5. إيه الفرق بين SSE و WebSocket، وإمتى نستخدم كل واحد؟
