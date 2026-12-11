@@ -1,9 +1,9 @@
-const { askAI, streamAI } = require('../ai');
+const { askAI, streamEvents } = require('../ai');
 const { HttpError } = require('../middleware/errors');
 const store = require('../store/conversations');
 const users = require('../store/users');
 const attachments = require('../store/attachments');
-const { parseMessage, parseSend, openSse } = require('./shared');
+const { parseMessage, parseSend, openSse, pipeReply } = require('./shared');
 
 const MAX_HISTORY = 20; // last N messages sent to the model
 
@@ -93,13 +93,9 @@ async function postMessageStream(req, res) {
     const sse = openSse(res);
 
     try {
-        let full = '';
-        for await (const text of streamAI(context, sse.signal, { instructions })) {
-            full += text;
-            sse.send('text', { text });
-        }
+        const full = await pipeReply(sse, streamEvents(context, sse.signal, { instructions }));
         // The client stopped the reply: save nothing
-        if (sse.signal.aborted) return;
+        if (full === null || sse.signal.aborted) return;
         // Save only if the reply completed (nothing is saved on error or disconnect)
         store.addExchange(conversation.id, req.user.id, message, full, files);
         sse.send('done', {});
@@ -134,13 +130,9 @@ async function regenerateStream(req, res) {
     const sse = openSse(res);
 
     try {
-        let full = '';
-        for await (const text of streamAI(context, sse.signal, { instructions })) {
-            full += text;
-            sse.send('text', { text });
-        }
+        const full = await pipeReply(sse, streamEvents(context, sse.signal, { instructions }));
         // The client stopped the reply: keep the old exchange
-        if (sse.signal.aborted) return;
+        if (full === null || sse.signal.aborted) return;
         store.replaceLastExchange(conversation.id, req.user.id, message, full);
         sse.send('done', {});
     } catch (err) {

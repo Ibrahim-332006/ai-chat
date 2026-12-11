@@ -1,6 +1,7 @@
 const { z } = require('zod');
 const { HttpError } = require('../middleware/errors');
 const logger = require('../logger');
+const { EngineError, ENGINE_ERROR_CODES } = require('../engines/errors');
 
 const messageSchema = z.object({
     message: z
@@ -82,4 +83,22 @@ function openSse(res) {
     return { signal: controller.signal, send, sendError, close };
 }
 
-module.exports = { parseMessage, parseSend, openSse };
+// Sends each text piece of the engine events to the browser.
+// Returns the full reply only when the engine says done, and null when the user stopped it.
+// It never sends `done` itself: the caller sends it after the reply is saved.
+async function pipeReply(sse, events) {
+    let full = '';
+    for await (const event of events) {
+        if (event.type === 'text') {
+            full += event.text;
+            sse.send('text', { text: event.text });
+        } else if (event.type === 'done') {
+            return full;
+        }
+        // Other types (tool_call later) are ignored for now
+    }
+    if (sse.signal.aborted) return null;
+    throw new EngineError(ENGINE_ERROR_CODES.BAD_RESPONSE, 'engine ended without done');
+}
+
+module.exports = { parseMessage, parseSend, openSse, pipeReply };

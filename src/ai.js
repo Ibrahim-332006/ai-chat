@@ -15,22 +15,19 @@ function systemPrompt(instructions) {
         : SYSTEM;
 }
 
-// Yields text pieces as they arrive. The controller still builds the SSE events
-// (until A.3 step 7, when it reads the engine events itself).
+// Yields the engine events as they are: { type: 'text', text }, then { type: 'done' }
 // messages: [{ role, content: string, files?: [{ kind, mime, name, data: Buffer }] }]
-async function* streamAI(messages, signal, { instructions = '' } = {}) {
-    const engine = defaultEngine();
-    const options = { system: systemPrompt(instructions), signal };
-    for await (const event of engine.stream(messages, options)) {
-        if (event.type === 'text') yield event.text;
-    }
+async function* streamEvents(messages, signal, { instructions = '' } = {}) {
+    yield* defaultEngine().stream(messages, { system: systemPrompt(instructions), signal });
 }
 
-// The whole reply at once, built from the same stream
+// The whole reply at once (POST /messages and the terminal chat)
 async function askAI(messages, { instructions = '' } = {}) {
     let reply = '';
-    for await (const text of streamAI(messages, undefined, { instructions })) reply += text;
+    for await (const event of streamEvents(messages, undefined, { instructions })) {
+        if (event.type === 'text') reply += event.text;
+    }
     return reply;
 }
 
-module.exports = { askAI, streamAI };
+module.exports = { askAI, streamEvents };
