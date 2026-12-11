@@ -16,7 +16,7 @@
 - **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.3.
 - **الـ Branch:** `feat/phase-a-engines` (متفرّع من `main` عند `ca12774`).
 - **`main`:** فيه `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** A.3 خطوة 7، الـ controller يقرا الـ events من المحرك مباشرة، ونقرر نشيل `src/ai-custom.js`.
+- **الخطوة الجاية:** نقرر نمسح `src/ai-custom.js` (مبقاش حد بيستخدمه، ومش هيتمسح غير بموافقة)، وبعدها A.3 خطوة 8: `src/engines/openai-compatible.js`.
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
@@ -68,6 +68,7 @@
 - A.3 خطوة 4: `src/engines/custom.js` (`createCustomEngine` بـ `fetch` متحقن، و timeout، وأكواد `EngineError`) و 6 tests، و `Response` اتضاف لـ globals في `eslint.config.js` (`9145e23`). الـ tests 80/80، والـ lint والـ format ✅.
 - A.3 خطوة 5: `src/engines/registry.js` (`createEngineRegistry` فيه `register` و `get` و `has` و `list`) و 6 tests (`2ae692d`). الـ tests 86/86، والـ lint ✅، والـ format سليم في الـ commit. و `web/eslint.config.js` اتلزق فيه كود بالغلط واترجّع بـ `git restore` قبل أي commit.
 - A.3 خطوة 6: `src/engines/index.js` (`buildEngines` و `defaultEngine`، وسلسلة الـ `if` بقت في مكان واحد)، و `src/ai.js` بقى wrapper على الـ registry بنفس الـ signature (Strangler Fig)، و 4 tests (`8722c51`). الـ tests 90/90 (والـ 63 القديمة كلها ناجحة)، والـ lint والـ format ✅.
+- A.3 خطوة 7: `pipeReply` في `src/controllers/shared.js` بتبعت الـ `text` events للمتصفح وبترجع الرد كامل عند `done` (و `null` لو المستخدم وقّف)، والـ controllers بقت تستخدم `streamEvents` بدل `streamAI`، و `askAI` فاضلة لـ `POST /messages` و `npm run chat`، و 4 tests في `test/pipe-reply.test.js` (`678542f`). الـ tests 94/94، والـ lint والـ format ✅.
 
 ## حاجات مفتوحة
 
