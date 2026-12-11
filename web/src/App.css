@@ -1340,6 +1340,56 @@
   }
 }
 
+/* ---------- AxI: closer to the reference design ---------- */
+/* A narrower composer (and the files, errors and edit note that line up with it) */
+.composer,
+.pending-files,
+.error,
+.editing {
+  max-width: 640px;
+}
+
+/* Attach and camera sit together in a small pill */
+.composer-tools {
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.composer-tools .composer-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+
+/* Desktop rail: no divider line, so it floats like the reference */
+.app.has-rail .rail {
+  border-inline-end: none;
+}
+
+/* The account menu and Settings at the bottom of the rail get the same pill as the actions on top */
+.app.has-rail .rail-bottom {
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.app.has-rail .rail-bottom .rail-button {
+  width: 36px;
+  height: 36px;
+}
+
+/* Keep big touch targets on phones and tablets */
+@media (pointer: coarse) {
+  .composer-tools .composer-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
 /* ---------- AxI: compact messages (Settings → General → Message spacing) ---------- */
 :root[data-density='compact'] .messages {
   gap: 6px;
