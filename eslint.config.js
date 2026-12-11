@@ -20,6 +20,7 @@ module.exports = [
                 fetch: 'readonly',
                 AbortSignal: 'readonly',
                 URL: 'readonly',
+                Response: 'readonly',
             },
         },
         rules: {
