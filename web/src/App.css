@@ -852,15 +852,6 @@
 }
 
 /* ---------- AxI: desktop sidebar collapse ---------- */
-.sidebar-toggle {
-  margin-inline-start: auto;
-}
-
-/* The panel icon has its divider on the left; flip it when the sidebar is on the right */
-[dir='rtl'] .sidebar-toggle svg {
-  transform: scaleX(-1);
-}
-
 @media (min-width: 701px) {
   .sidebar {
     /* Opening: visible at once. Closing: hidden only after the slide ends */
@@ -880,7 +871,6 @@
 }
 
 @media (max-width: 700px) {
-  .sidebar-toggle,
   .rail {
     display: none;
   }
@@ -940,8 +930,8 @@
   gap: 6px;
 }
 
-/* The panel icon flips when the sidebar is on the right, like .sidebar-toggle */
-[dir='rtl'] .rail > :first-child svg {
+/* The panel icon has its divider on the start side; flip it when the page is right to left */
+[dir='rtl'] .rail-toggle svg {
   transform: scaleX(-1);
 }
 
@@ -998,6 +988,45 @@
   .rail-button:active {
     transform: none;
   }
+}
+
+/* ---------- AxI: always-on rail (desktop) ---------- */
+/* On screen from the start (no grow-in), and above the sidebar while it slides under it */
+.app.has-rail .rail {
+  position: relative;
+  z-index: 2;
+  gap: 10px;
+  animation: none;
+}
+
+.rail-logo {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+}
+
+/* The main actions sit together in one pill */
+.rail-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.rail-group .rail-button {
+  width: 36px;
+  height: 36px;
+}
+
+/* The toggle looks pressed while the sidebar is open */
+.rail-toggle[aria-expanded='true'] {
+  background: var(--active);
+  color: var(--text);
 }
 
 /* ---------- AxI: attachments inside messages ---------- */

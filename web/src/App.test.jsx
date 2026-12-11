@@ -8,10 +8,13 @@ import * as api from './api'
 
 Element.prototype.scrollIntoView = vi.fn()
 
+const originalMatchMedia = window.matchMedia
+
 afterEach(() => {
     cleanup()
     vi.restoreAllMocks()
     localStorage.removeItem('axi-sidebar')
+    window.matchMedia = originalMatchMedia
 })
 
 beforeEach(() => {
@@ -20,6 +23,16 @@ beforeEach(() => {
 
 function mockEmptyList() {
     vi.spyOn(api, 'listConversations').mockResolvedValue([])
+}
+
+// jsdom has no matchMedia, so App sees a phone by default; this makes it a desktop (the rail is shown)
+function mockDesktop() {
+    window.matchMedia = vi.fn((query) => ({
+        matches: query === '(min-width: 701px)',
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+    }))
 }
 
 describe('App', () => {
@@ -187,6 +200,7 @@ describe('App', () => {
         expect(screen.getByRole('menuitem', { name: toLight ? /dark theme/i : /light theme/i })).toBeInTheDocument()
     })
     it('collapses the sidebar on desktop and remembers it', async () => {
+        mockDesktop()
         mockEmptyList()
         const user = userEvent.setup()
         render(<App onLogout={vi.fn()} />)
@@ -201,6 +215,7 @@ describe('App', () => {
     })
 
     it('starts collapsed when saved, and expanding forgets it', async () => {
+        mockDesktop()
         localStorage.setItem('axi-sidebar', 'collapsed')
         mockEmptyList()
         const user = userEvent.setup()
@@ -214,6 +229,7 @@ describe('App', () => {
         expect(screen.getByRole('button', { name: /collapse sidebar/i })).toHaveFocus()
     })
     it('keeps a rail of icons when collapsed, and its search opens the sidebar', async () => {
+        mockDesktop()
         localStorage.setItem('axi-sidebar', 'collapsed')
         mockEmptyList()
         const user = userEvent.setup()
@@ -224,11 +240,13 @@ describe('App', () => {
         await user.click(within(rail).getByRole('button', { name: /search conversations/i }))
 
         expect(localStorage.getItem('axi-sidebar')).toBeNull()
-        expect(screen.queryByRole('navigation', { name: /sidebar shortcuts/i })).not.toBeInTheDocument()
+        // On desktop the rail stays; the sidebar opens next to it
+        expect(screen.getByRole('navigation', { name: /sidebar shortcuts/i })).toBeInTheDocument()
         expect(screen.getByPlaceholderText(/search conversations/i)).toHaveFocus()
     })
 
     it('opens the account menu and History from the rail', async () => {
+        mockDesktop()
         localStorage.setItem('axi-sidebar', 'collapsed')
         mockEmptyList()
         const user = userEvent.setup()
@@ -242,6 +260,27 @@ describe('App', () => {
 
         await user.click(within(rail).getByRole('button', { name: /^history$/i }))
         expect(screen.getByRole('dialog', { name: /history/i })).toBeInTheDocument()
+    })
+
+    it('keeps the rail on desktop while the sidebar is open, with no duplicate buttons', async () => {
+        mockDesktop()
+        mockEmptyList()
+        render(<App onLogout={vi.fn()} />)
+
+        await screen.findByText('me@x.com')
+        const rail = screen.getByRole('navigation', { name: /sidebar shortcuts/i })
+        expect(within(rail).getByRole('button', { name: /collapse sidebar/i })).toHaveAttribute('aria-expanded', 'true')
+        expect(screen.getAllByRole('button', { name: /new\s*chat/i })).toHaveLength(1)
+        expect(screen.getAllByRole('button', { name: /^history$/i })).toHaveLength(1)
+        expect(screen.getAllByRole('button', { name: /^settings$/i })).toHaveLength(1)
+    })
+
+    it('has no rail on phones', async () => {
+        mockEmptyList()
+        render(<App onLogout={vi.fn()} />)
+
+        await screen.findByText('me@x.com')
+        expect(screen.queryByRole('navigation', { name: /sidebar shortcuts/i })).not.toBeInTheDocument()
     })
     it('uploads a picked file and sends it with the message', async () => {
         mockEmptyList()

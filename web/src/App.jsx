@@ -34,6 +34,12 @@ function isDarkTheme(theme) {
     return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
 }
 const SIDEBAR_KEY = 'axi-sidebar';
+// The rail of icons is desktop only (same width as the CSS media queries)
+const DESKTOP_QUERY = '(min-width: 701px)';
+
+function getIsDesktop() {
+    return window.matchMedia?.(DESKTOP_QUERY).matches ?? false;
+}
 
 // Desktop only: remembers a collapsed sidebar (storage can be blocked, e.g. private mode)
 function getSidebarCollapsed() {
@@ -102,6 +108,7 @@ export default function App({ onLogout }) {
     const [copiedIndex, setCopiedIndex] = useState(null);
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(getSidebarCollapsed);
+    const [isDesktop, setIsDesktop] = useState(getIsDesktop);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [historyOpen, setHistoryOpen] = useState(false);
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -113,8 +120,8 @@ export default function App({ onLogout }) {
     const bottomRef = useRef(null);
 
     const searchRef = useRef(null);
-    const collapseRef = useRef(null);
-    const expandRef = useRef(null);
+    // The rail's open/close button: the only sidebar toggle, so the focus can stay on it
+    const railToggleRef = useRef(null);
 
     const fileInputRef = useRef(null);
     const fileKeyRef = useRef(0);
@@ -180,6 +187,15 @@ export default function App({ onLogout }) {
         return () => {
             cancelled = true;
         };
+    }, []);
+
+    // Follow the window size, so the rail shows or hides when crossing the desktop width
+    useEffect(() => {
+        const query = window.matchMedia?.(DESKTOP_QUERY);
+        if (!query?.addEventListener) return;
+        const onChange = (e) => setIsDesktop(e.matches);
+        query.addEventListener('change', onChange);
+        return () => query.removeEventListener('change', onChange);
     }, []);
 
     useEffect(() => {
@@ -344,13 +360,13 @@ export default function App({ onLogout }) {
         setThemeChoice(next);
     }
 
-    // flushSync puts the new layout on screen first, so the focus can move right away
-    // to the button that undoes this (the keyboard user is never left on a hidden button)
+    // The rail toggle stays on screen and only changes its label; flushSync renders that first,
+    // so the keyboard focus stays on the button that undoes this
     function toggleSidebar() {
         const next = !collapsed;
         saveSidebarCollapsed(next);
         flushSync(() => setCollapsed(next));
-        (next ? expandRef : collapseRef).current?.focus();
+        railToggleRef.current?.focus();
     }
     // Rail → Search: show the sidebar again and put the cursor in the search box (like Ctrl+K)
     function expandAndSearch() {
@@ -579,7 +595,79 @@ export default function App({ onLogout }) {
     }
 
     return (
-        <div className={`app ${collapsed ? 'sidebar-collapsed' : ''}`}>
+        <div className={`app ${collapsed ? 'sidebar-collapsed' : ''} ${isDesktop ? 'has-rail' : ''}`}>
+            {/* Desktop only: the rail of icons is always on screen, and the sidebar opens next to it */}
+            {isDesktop && (
+                <nav className="rail" aria-label="Sidebar shortcuts">
+                    <Logo className="rail-logo" />
+                    <div className="rail-group">
+                        <button
+                            ref={railToggleRef}
+                            type="button"
+                            className="rail-button rail-toggle"
+                            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                            aria-controls="sidebar"
+                            aria-expanded={String(!collapsed)}
+                            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                            onClick={toggleSidebar}
+                        >
+                            <PanelIcon />
+                        </button>
+                        <button
+                            type="button"
+                            className="rail-button"
+                            aria-label="New chat"
+                            title="New chat"
+                            onClick={newConversation}
+                        >
+                            <PlusIcon />
+                        </button>
+                        <button
+                            type="button"
+                            className="rail-button"
+                            aria-label="Search conversations"
+                            title={IS_MAC ? 'Search (⌘K)' : 'Search (Ctrl+K)'}
+                            onClick={expandAndSearch}
+                        >
+                            <SearchIcon />
+                        </button>
+                        <button
+                            type="button"
+                            className="rail-button"
+                            aria-label="History"
+                            aria-haspopup="dialog"
+                            title="History"
+                            onClick={() => setHistoryOpen(true)}
+                        >
+                            <HistoryIcon />
+                        </button>
+                    </div>
+                    {/* With the sidebar open, the account menu and Settings are in its footer instead */}
+                    {collapsed && (
+                        <div className="rail-bottom">
+                            <Menu
+                                label={email ? `Account: ${email}` : 'Account'}
+                                buttonClassName="rail-button"
+                                icon={
+                                    <span className="account-avatar" aria-hidden="true">
+                                        {email.charAt(0).toUpperCase() || '?'}
+                                    </span>
+                                }
+                                items={accountItems}
+                            />
+                            <button
+                                type="button"
+                                className="rail-button"
+                                aria-label="Settings"
+                                title="Settings"
+                                onClick={() => setSettingsOpen(true)}
+                            >
+                                ⚙
+                            </button>
+                        </div>
+                    )}
+                </nav>
+            )}
             <div
                 className={`backdrop ${sidebarOpen ? 'open' : ''}`}
                 aria-hidden="true"
@@ -587,32 +675,26 @@ export default function App({ onLogout }) {
             />
             <aside id="sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
                 <div className="brand">
-                    <Logo className="brand-mark" />
+                    {/* On desktop the logo is at the top of the rail */}
+                    {!isDesktop && <Logo className="brand-mark" />}
                     <span className="brand-name">AxI</span>
-                    <button
-                        ref={collapseRef}
-                        type="button"
-                        className="settings-button sidebar-toggle"
-                        aria-label="Collapse sidebar"
-                        aria-controls="sidebar"
-                        aria-expanded="true"
-                        title="Collapse sidebar"
-                        onClick={toggleSidebar}
-                    >
-                        <PanelIcon />
-                    </button>
                 </div>
-                <button className="new-chat" onClick={newConversation}>
-                    + New chat
-                </button>
-                <button
-                    type="button"
-                    className="new-chat"
-                    aria-haspopup="dialog"
-                    onClick={() => setHistoryOpen(true)}
-                >
-                    History
-                </button>
+                {/* On desktop New chat and History are in the rail */}
+                {!isDesktop && (
+                    <>
+                        <button className="new-chat" onClick={newConversation}>
+                            + New chat
+                        </button>
+                        <button
+                            type="button"
+                            className="new-chat"
+                            aria-haspopup="dialog"
+                            onClick={() => setHistoryOpen(true)}
+                        >
+                            History
+                        </button>
+                    </>
+                )}
                 <div className="search-wrap">
                     <input
                         ref={searchRef}
@@ -745,72 +827,6 @@ export default function App({ onLogout }) {
                     </button>
                 </footer>
             </aside>
-            {/* Desktop only: a thin rail of icons stays where the collapsed sidebar was */}
-            {collapsed && (
-                <nav className="rail" aria-label="Sidebar shortcuts">
-                    <button
-                        ref={expandRef}
-                        type="button"
-                        className="rail-button"
-                        aria-label="Expand sidebar"
-                        aria-controls="sidebar"
-                        aria-expanded="false"
-                        title="Expand sidebar"
-                        onClick={toggleSidebar}
-                    >
-                        <PanelIcon />
-                    </button>
-                    <button
-                        type="button"
-                        className="rail-button"
-                        aria-label="New chat"
-                        title="New chat"
-                        onClick={newConversation}
-                    >
-                        <PlusIcon />
-                    </button>
-                    <button
-                        type="button"
-                        className="rail-button"
-                        aria-label="Search conversations"
-                        title={IS_MAC ? 'Search (⌘K)' : 'Search (Ctrl+K)'}
-                        onClick={expandAndSearch}
-                    >
-                        <SearchIcon />
-                    </button>
-                    <button
-                        type="button"
-                        className="rail-button"
-                        aria-label="History"
-                        aria-haspopup="dialog"
-                        title="History"
-                        onClick={() => setHistoryOpen(true)}
-                    >
-                        <HistoryIcon />
-                    </button>
-                    <div className="rail-bottom">
-                        <Menu
-                            label={email ? `Account: ${email}` : 'Account'}
-                            buttonClassName="rail-button"
-                            icon={
-                                <span className="account-avatar" aria-hidden="true">
-                                    {email.charAt(0).toUpperCase() || '?'}
-                                </span>
-                            }
-                            items={accountItems}
-                        />
-                        <button
-                            type="button"
-                            className="rail-button"
-                            aria-label="Settings"
-                            title="Settings"
-                            onClick={() => setSettingsOpen(true)}
-                        >
-                            ⚙
-                        </button>
-                    </div>
-                </nav>
-            )}
             {settingsOpen && (
                 <Settings
                     email={email}
