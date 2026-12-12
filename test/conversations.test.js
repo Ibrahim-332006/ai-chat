@@ -9,6 +9,7 @@ process.env.LOG_LEVEL = 'error';
 process.env.RATE_LIMIT_PER_MIN = '1000';
 process.env.AUTH_RATE_LIMIT_PER_MIN = '1000';
 const app = require('../src/app');
+const store = require('../src/store/conversations');
 const { registerUser, bearer } = require('./helpers');
 
 let auth;
@@ -288,5 +289,44 @@ describe('POST /api/conversations/:id/regenerate/stream', () => {
         const id = await conversationWith('hello');
         const res = await regenerate(id, {}, other);
         assert.strictEqual(res.status, 404);
+    });
+});
+
+describe('conversation mode', () => {
+    test('a new conversation is in normal mode', async () => {
+        const conv = await createConversation();
+        assert.strictEqual(conv.mode, 'normal');
+
+        const res = await request(app).get(`/api/conversations/${conv.id}`).set(auth);
+        assert.strictEqual(res.body.mode, 'normal');
+    });
+
+    test('hacking mode stays closed for now', async () => {
+        const created = await request(app)
+            .post('/api/conversations')
+            .set(auth)
+            .send({ mode: 'hacking' });
+        assert.strictEqual(created.status, 403);
+
+        const listed = await request(app).get('/api/conversations?mode=hacking').set(auth);
+        assert.strictEqual(listed.status, 403);
+    });
+
+    test('an unknown mode is refused', async () => {
+        const res = await request(app).post('/api/conversations').set(auth).send({ mode: 'admin' });
+        assert.strictEqual(res.status, 400);
+    });
+
+    test('the list only shows conversations of the asked mode', async () => {
+        const { token, user } = await registerUser(app);
+        const headers = bearer(token);
+        const normal = await createConversation(headers);
+        // Hacking conversations can't be made through the API yet, so the store makes one
+        const hidden = store.create(user.id, 'hacking');
+
+        const res = await request(app).get('/api/conversations').set(headers);
+        const ids = res.body.conversations.map((c) => c.id);
+        assert.deepStrictEqual(ids, [normal.id]);
+        assert.ok(!ids.includes(hidden.id));
     });
 });

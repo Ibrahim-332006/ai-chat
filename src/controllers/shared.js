@@ -101,4 +101,14 @@ async function pipeReply(sse, events) {
     throw new EngineError(ENGINE_ERROR_CODES.BAD_RESPONSE, 'engine ended without done');
 }
 
-module.exports = { parseMessage, parseSend, openSse, pipeReply };
+const modeSchema = z.enum(['normal', 'hacking']).default('normal');
+// The mode a request asks for (default normal).
+// Hacking stays closed until step-up auth (D-003) and authorization (D-004) exist.
+function parseMode(value) {
+    const result = modeSchema.safeParse(value);
+    if (!result.success) throw new HttpError(400, 'mode must be normal or hacking');
+    if (result.data === 'hacking') throw new HttpError(403, 'hacking mode is not enabled yet');
+    return result.data;
+}
+
+module.exports = { parseMessage, parseSend, openSse, pipeReply, parseMode };

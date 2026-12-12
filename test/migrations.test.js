@@ -4,6 +4,8 @@ const { DatabaseSync } = require('node:sqlite');
 const { migrate } = require('../src/migrations/runner');
 const migrations = require('../src/migrations');
 
+const baselineOnly = migrations.filter((m) => m.id === 1);
+
 function freshDb() {
     const db = new DatabaseSync(':memory:');
     db.exec('PRAGMA foreign_keys = ON');
@@ -33,18 +35,20 @@ const appliedIds = (db) =>
 test('migrate builds the whole schema on an empty database and records it', () => {
     const db = freshDb();
 
-    assert.deepEqual(migrate(db, migrations), [1]);
+    assert.deepEqual(migrate(db, migrations), [1, 2]);
     assert.deepEqual(tables(db), [
         'attachments',
         'conversations',
         'messages',
         'schema_migrations',
         'sessions',
+        'user_mode_settings',
         'users',
     ]);
     assert.ok(columns(db, 'users').includes('instructions'));
     assert.ok(columns(db, 'conversations').includes('user_id'));
-    assert.deepEqual(appliedIds(db), [1]);
+    assert.ok(columns(db, 'conversations').includes('mode'));
+    assert.deepEqual(appliedIds(db), [1, 2]);
 });
 
 test('migrate does nothing the second time', () => {
@@ -52,12 +56,12 @@ test('migrate does nothing the second time', () => {
     migrate(db, migrations);
 
     assert.deepEqual(migrate(db, migrations), []);
-    assert.deepEqual(appliedIds(db), [1]);
+    assert.deepEqual(appliedIds(db), [1, 2]);
 });
 
 test('a failing migration is rolled back and not recorded', () => {
     const broken = {
-        id: 2,
+        id: 100,
         name: 'broken',
         up(db) {
             db.exec('CREATE TABLE half_done (x INTEGER)');
@@ -68,10 +72,10 @@ test('a failing migration is rolled back and not recorded', () => {
 
     assert.throws(
         () => migrate(db, [...migrations, broken]),
-        /migration 2 \(broken\) failed: boom/
+        /migration 100 \(broken\) failed: boom/
     );
     assert.equal(tables(db).includes('half_done'), false);
-    assert.deepEqual(appliedIds(db), [1]); // the baseline before it stays committed
+    assert.deepEqual(appliedIds(db), [1, 2]); // the migrations before it stay committed
 });
 
 test('an old database from before auth gets the missing columns and keeps its data', () => {
@@ -93,10 +97,48 @@ test('an old database from before auth gets the missing columns and keeps its da
 
     assert.ok(columns(db, 'conversations').includes('user_id'));
     assert.ok(columns(db, 'users').includes('instructions'));
-    const chat = db.prepare('SELECT title, user_id FROM conversations').get();
+    const chat = db.prepare('SELECT title, user_id, mode FROM conversations').get();
     assert.equal(chat.title, 'old chat');
     assert.equal(chat.user_id, null);
+    assert.equal(chat.mode, 'normal');
     assert.equal(db.prepare('SELECT instructions FROM users').get().instructions, '');
+});
+
+test('002 gives old conversations the normal mode and refuses any other mode', () => {
+    const db = freshDb();
+    migrate(db, baselineOnly);
+    db.exec(`
+        INSERT INTO users (id, email, password_hash, created_at)
+            VALUES ('u1', 'a@example.com', 'not-a-real-hash', '2026-01-01');
+        INSERT INTO conversations (id, user_id, title, created_at, updated_at)
+            VALUES ('c1', 'u1', 'old chat', '2026-01-01', '2026-01-01');
+    `);
+
+    assert.deepEqual(migrate(db, migrations), [2]);
+    assert.equal(db.prepare('SELECT mode FROM conversations').get().mode, 'normal');
+    assert.throws(
+        () => db.exec("UPDATE conversations SET mode = 'other'"),
+        /CHECK constraint failed/
+    );
+});
+
+test('002 copies saved instructions into the normal mode settings', () => {
+    const db = freshDb();
+    migrate(db, baselineOnly);
+    db.exec(`
+        INSERT INTO users (id, email, password_hash, created_at, instructions)
+            VALUES ('u1', 'a@example.com', 'not-a-real-hash', '2026-01-01', 'Be brief.');
+        INSERT INTO users (id, email, password_hash, created_at)
+            VALUES ('u2', 'b@example.com', 'not-a-real-hash', '2026-01-01');
+    `);
+
+    migrate(db, migrations);
+
+    const rows = db
+        .prepare('SELECT user_id, mode, instructions FROM user_mode_settings ORDER BY user_id')
+        .all()
+        .map((row) => ({ ...row }));
+    assert.deepEqual(rows, [{ user_id: 'u1', mode: 'normal', instructions: 'Be brief.' }]);
 });
 
 test('a database with a migration the code does not know stops right away', () => {
