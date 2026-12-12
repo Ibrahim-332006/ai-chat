@@ -52,6 +52,6 @@
 5. `src/engines/registry.js`
 6. `src/engines/index.js` (`buildEngines` و `defaultEngine`)، و `src/ai.js` بقى wrapper على الـ registry بنفس الـ signature (Strangler Fig)، فالـ controller ماتغيّرش.
 7. `pipeReply` في `src/controllers/shared.js`، والـ controllers بتقرا الـ events من المحرك مباشرة عن طريق `streamEvents`. `src/ai.js` فاضل فيه `askAI` بس (لـ `POST /messages` و `npm run chat`)، و `src/ai-custom.js` اتمسح.
-8. (بعد A.3) `src/engines/openai-compatible.js`: streaming حقيقي من `/v1/chat/completions` لـ vLLM و Ollama، وده اللي هيتربط بجهاز محمود (D-010 و D-011).
+8. `src/engines/openai-compatible.js`: streaming حقيقي من `/v1/chat/completions` لـ vLLM و Ollama و LM Studio، وده اللي هيتربط بجهاز محمود (D-010 و D-011). الإعدادات `OPENAI_COMPAT_*`، والـ timeout على الرد كله (افتراضي 120 ثانية).
 
 كل خطوة ليها tests، ومفيش انتقال للي بعدها قبل ما الـ tests تنجح.

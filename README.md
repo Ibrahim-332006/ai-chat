@@ -100,6 +100,15 @@ src/
 ├── db.js                           # SQLite schema and migrations (node:sqlite)
 ├── auth.js                         # Password hashing and session tokens
 ├── ai.js                           # System prompt + askAI / streamEvents on the engine registry
+├── engines/
+│   ├── index.js                    # buildEngines + defaultEngine (config to engines)
+│   ├── registry.js                 # EngineRegistry: register / get / list
+│   ├── errors.js                   # EngineError and its codes
+│   ├── plain-text.js               # Files to plain text for text-only engines
+│   ├── mock.js                     # Built-in mock engine
+│   ├── anthropic.js                # Claude (Anthropic SDK, real streaming)
+│   ├── custom.js                   # Custom { reply } API (e.g. ngrok)
+│   └── openai-compatible.js        # Ollama / vLLM / LM Studio (real SSE streaming)
 ├── logger.js                       # JSON structured logging
 ├── storage.js                      # CLI conversation persistence (JSON)
 ├── routes/

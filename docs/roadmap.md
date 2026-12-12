@@ -16,7 +16,7 @@
 - **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.3.
 - **الـ Branch:** `feat/phase-a-engines` (متفرّع من `main` عند `ca12774`).
 - **`main`:** فيه `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** A.3 خطوة 8: `src/engines/openai-compatible.js` (streaming حقيقي من vLLM و Ollama، وده اللي هيتربط بجهاز محمود).
+- **الخطوة الجاية:** تجربة حقيقية لـ `openai-compatible` مع Ollama (أو جهاز محمود)، وبعدها A.4: أداة migrations (محتاجة موافقة على الـ package، و backup قبلها).
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
@@ -70,6 +70,8 @@
 - A.3 خطوة 6: `src/engines/index.js` (`buildEngines` و `defaultEngine`، وسلسلة الـ `if` بقت في مكان واحد)، و `src/ai.js` بقى wrapper على الـ registry بنفس الـ signature (Strangler Fig)، و 4 tests (`8722c51`). الـ tests 90/90 (والـ 63 القديمة كلها ناجحة)، والـ lint والـ format ✅.
 - A.3 خطوة 7: `pipeReply` في `src/controllers/shared.js` بتبعت الـ `text` events للمتصفح وبترجع الرد كامل عند `done` (و `null` لو المستخدم وقّف)، والـ controllers بقت تستخدم `streamEvents` بدل `streamAI`، و `askAI` فاضلة لـ `POST /messages` و `npm run chat`، و 4 tests في `test/pipe-reply.test.js` (`678542f`). الـ tests 94/94، والـ lint والـ format ✅.
 - تنظيف بعد خطوة 7: `src/ai-custom.js` اتمسح (مبقاش حد بيستخدمه، والـ custom engine بقى في `src/engines/custom.js`)، و `README.md` اتحدّث. الـ tests 94/94، والـ lint ✅.
+- A.3 خطوة 8: `src/engines/openai-compatible.js` (streaming حقيقي SSE من `/v1/chat/completions`، والرد من غير `[DONE]` بيتحسب ناقص)، و `OPENAI_COMPAT_*` في `config.js` و `.env.example` (قيم فاضية) و `README.md`، و 8 tests (`a4c86c4`). الـ tests 102/102، والـ lint والـ format ✅. لسه مستنية تجربة حقيقية على سيرفر.
+- تنظيف: `src/engines/errors.js` و `test/engine-errors.test.js` كانوا ظاهرين `M` بسبب الـ line endings بس (المحتوى زي الـ commit)، فاترجعوا من HEAD، والـ status بقى نضيف. وشجرة `src/engines/` اتضافت في `README.md`.
 
 ## حاجات مفتوحة
 
@@ -184,7 +186,7 @@ AxI API (Node)
 
 - [x] A.1 تمرين: مسار رسالة واحدة من الـ composer للرد (قراءة بس).
 - [x] A.2 أول ADR: `docs/adr/0001-engine-architecture.md`.
-- [ ] A.3 Engine interface و `EngineRegistry` بدل الـ provider الحالي، مع tests.
+- [x] A.3 Engine interface و `EngineRegistry` بدل الـ provider الحالي، مع tests.
 - [ ] A.4 أداة migrations بدل الـ `ALTER` اليدوي في `db.js` (مع backup).
 - [ ] A.5 فصل الـ mode في الـ DB.
 - [ ] A.6 تقسيم `App.jsx` لـ components و hooks.
