@@ -126,21 +126,25 @@ docs/API.md                         # Full API reference
 
 ## Environment Variables
 
-| Variable                  | Required      | Default             | Description                                                                                    |
-| ------------------------- | ------------- | ------------------- | ---------------------------------------------------------------------------------------------- |
-| `ANTHROPIC_API_KEY`       | No            | —                   | Anthropic key. With `AI_PROVIDER=auto`, empty means the mock AI                                |
-| `AI_MODEL`                | No            | `claude-sonnet-5-5` | Anthropic model name                                                                           |
-| `AI_PROVIDER`             | No            | `auto`              | `auto`, `mock`, `anthropic` or `custom` (`auto` = Anthropic when a key is set, otherwise mock) |
-| `CUSTOM_AI_URL`           | With `custom` | —                   | URL of the custom model                                                                        |
-| `CUSTOM_AI_API_KEY`       | No            | —                   | Sent to the custom model as `Authorization: Bearer ...`                                        |
-| `CUSTOM_AI_TIMEOUT_MS`    | No            | `60000`             | Timeout for the custom model (min 1000)                                                        |
-| `PORT`                    | No            | `3000`              | HTTP server port                                                                               |
-| `NODE_ENV`                | No            | `development`       | `development`, `production` or `test`                                                          |
-| `CORS_ORIGINS`            | In production | —                   | Comma-separated allowed origins (empty = all)                                                  |
-| `RATE_LIMIT_PER_MIN`      | No            | `30`                | Max chat requests per minute per IP (uploads have their own counter with the same limit)       |
-| `AUTH_RATE_LIMIT_PER_MIN` | No            | `10`                | Max register/login attempts per minute per IP                                                  |
-| `DB_PATH`                 | No            | `data/ai-chat.db`   | SQLite file, or `:memory:` for a throwaway DB                                                  |
-| `LOG_LEVEL`               | No            | `info`              | `debug`, `info`, `warn` or `error`                                                             |
+| Variable                   | Required                 | Default             | Description                                                                                                         |
+| -------------------------- | ------------------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `ANTHROPIC_API_KEY`        | No                       | —                   | Anthropic key. With `AI_PROVIDER=auto`, empty means the mock AI                                                     |
+| `AI_MODEL`                 | No                       | `claude-sonnet-5-5` | Anthropic model name                                                                                                |
+| `AI_PROVIDER`              | No                       | `auto`              | `auto`, `mock`, `anthropic`, `custom` or `openai-compatible` (`auto` = Anthropic when a key is set, otherwise mock) |
+| `CUSTOM_AI_URL`            | With `custom`            | —                   | URL of the custom model                                                                                             |
+| `CUSTOM_AI_API_KEY`        | No                       | —                   | Sent to the custom model as `Authorization: Bearer ...`                                                             |
+| `CUSTOM_AI_TIMEOUT_MS`     | No                       | `60000`             | Timeout for the custom model (min 1000)                                                                             |
+| `OPENAI_COMPAT_URL`        | With `openai-compatible` | —                   | Base URL of an OpenAI-style server, e.g. `http://localhost:11434/v1`                                                |
+| `OPENAI_COMPAT_MODEL`      | With `openai-compatible` | —                   | Model name, e.g. `llama3.1`                                                                                         |
+| `OPENAI_COMPAT_API_KEY`    | No                       | —                   | Sent as a bearer token in the `Authorization` header (Ollama does not need one)                                     |
+| `OPENAI_COMPAT_TIMEOUT_MS` | No                       | `120000`            | Timeout for the whole reply (min 1000)                                                                              |
+| `PORT`                     | No                       | `3000`              | HTTP server port                                                                                                    |
+| `NODE_ENV`                 | No                       | `development`       | `development`, `production` or `test`                                                                               |
+| `CORS_ORIGINS`             | In production            | —                   | Comma-separated allowed origins (empty = all)                                                                       |
+| `RATE_LIMIT_PER_MIN`       | No                       | `30`                | Max chat requests per minute per IP (uploads have their own counter with the same limit)                            |
+| `AUTH_RATE_LIMIT_PER_MIN`  | No                       | `10`                | Max register/login attempts per minute per IP                                                                       |
+| `DB_PATH`                  | No                       | `data/ai-chat.db`   | SQLite file, or `:memory:` for a throwaway DB                                                                       |
+| `LOG_LEVEL`                | No                       | `info`              | `debug`, `info`, `warn` or `error`                                                                                  |
 
 ## Roadmap
 

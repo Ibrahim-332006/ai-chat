@@ -4,6 +4,7 @@ const { createEngineRegistry } = require('./registry');
 const { createMockEngine } = require('./mock');
 const { createAnthropicEngine } = require('./anthropic');
 const { createCustomEngine } = require('./custom');
+const { createOpenAiCompatibleEngine } = require('./openai-compatible');
 
 // The only place that turns the config into engines
 function buildEngines(ai = config.ai) {
@@ -20,6 +21,16 @@ function buildEngines(ai = config.ai) {
                 url: ai.customUrl,
                 apiKey: ai.customApiKey,
                 timeoutMs: ai.customTimeoutMs,
+            })
+        );
+    }
+    if (ai.provider === 'openai-compatible') {
+        registry.register(
+            createOpenAiCompatibleEngine({
+                baseUrl: ai.compatUrl,
+                model: ai.compatModel,
+                apiKey: ai.compatApiKey,
+                timeoutMs: ai.compatTimeoutMs,
             })
         );
     }

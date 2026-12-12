@@ -29,6 +29,18 @@ test('anthropic config adds the anthropic engine and makes it the default', () =
     assert.equal(defaultEngineId, 'anthropic');
 });
 
+test('openai-compatible config adds that engine and makes it the default', () => {
+    const { registry, defaultEngineId } = buildEngines({
+        provider: 'openai-compatible',
+        compatUrl: 'http://127.0.0.1:9/v1',
+        compatModel: 'llama3.1',
+        compatApiKey: '',
+        compatTimeoutMs: 1000,
+    });
+    assert.deepEqual(registry.list(), ['mock', 'openai-compatible']);
+    assert.equal(defaultEngineId, 'openai-compatible');
+});
+
 test('an unknown provider fails right away', () => {
     assert.throws(() => buildEngines({ provider: 'nope' }), /no engine for provider: nope/);
 });

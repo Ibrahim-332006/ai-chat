@@ -7,10 +7,16 @@ const schema = z.object({
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     ANTHROPIC_API_KEY: z.string().trim().default(''),
     AI_MODEL: z.string().trim().min(1).default(DEFAULT_MODEL),
-    AI_PROVIDER: z.enum(['auto', 'mock', 'anthropic', 'custom']).default('auto'),
+    AI_PROVIDER: z
+        .enum(['auto', 'mock', 'anthropic', 'custom', 'openai-compatible'])
+        .default('auto'),
     CUSTOM_AI_URL: z.string().trim().default(''),
     CUSTOM_AI_API_KEY: z.string().trim().default(''),
     CUSTOM_AI_TIMEOUT_MS: z.coerce.number().int().min(1000).default(60000),
+    OPENAI_COMPAT_URL: z.string().trim().default(''),
+    OPENAI_COMPAT_MODEL: z.string().trim().default(''),
+    OPENAI_COMPAT_API_KEY: z.string().trim().default(''),
+    OPENAI_COMPAT_TIMEOUT_MS: z.coerce.number().int().min(1000).default(120000),
     CORS_ORIGINS: z.string().default(''),
     RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(30),
     DB_PATH: z.string().trim().default('data/ai-chat.db'),
@@ -54,6 +60,14 @@ if (provider === 'anthropic' && !env.ANTHROPIC_API_KEY) {
 if (provider === 'custom' && !URL.canParse(env.CUSTOM_AI_URL)) {
     fail('CUSTOM_AI_URL must be a valid URL when AI_PROVIDER=custom');
 }
+if (provider === 'openai-compatible') {
+    if (!URL.canParse(env.OPENAI_COMPAT_URL)) {
+        fail('OPENAI_COMPAT_URL must be a valid URL when AI_PROVIDER=openai-compatible');
+    }
+    if (!env.OPENAI_COMPAT_MODEL) {
+        fail('OPENAI_COMPAT_MODEL is required when AI_PROVIDER=openai-compatible');
+    }
+}
 
 module.exports = Object.freeze({
     env: env.NODE_ENV,
@@ -65,6 +79,10 @@ module.exports = Object.freeze({
         customUrl: env.CUSTOM_AI_URL,
         customApiKey: env.CUSTOM_AI_API_KEY,
         customTimeoutMs: env.CUSTOM_AI_TIMEOUT_MS,
+        compatUrl: env.OPENAI_COMPAT_URL,
+        compatModel: env.OPENAI_COMPAT_MODEL,
+        compatApiKey: env.OPENAI_COMPAT_API_KEY,
+        compatTimeoutMs: env.OPENAI_COMPAT_TIMEOUT_MS,
     }),
     corsOrigins,
     rateLimitPerMin: env.RATE_LIMIT_PER_MIN,
