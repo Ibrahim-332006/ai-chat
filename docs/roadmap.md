@@ -14,9 +14,9 @@
 ## إحنا فين دلوقتي
 
 - **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.3.
-- **الـ Branch:** `feat/phase-a-engines` (متفرّع من `main` عند `ca12774`).
+- **الـ Branch:** `feat/phase-a-migrations` (متفرّع من `main` عند `ca12774`).
 - **`main`:** فيه `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** تجربة حقيقية لـ `openai-compatible` مع Ollama (أو جهاز محمود)، وبعدها A.4: أداة migrations (محتاجة موافقة على الـ package، و backup قبلها).
+- **الخطوة الجاية:** A.5: فصل الـ mode في الـ DB (أول migration جديد `002`، مع backup قبله وتجربة حقيقية بعده).
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
@@ -72,6 +72,7 @@
 - تنظيف بعد خطوة 7: `src/ai-custom.js` اتمسح (مبقاش حد بيستخدمه، والـ custom engine بقى في `src/engines/custom.js`)، و `README.md` اتحدّث. الـ tests 94/94، والـ lint ✅.
 - A.3 خطوة 8: `src/engines/openai-compatible.js` (streaming حقيقي SSE من `/v1/chat/completions`، والرد من غير `[DONE]` بيتحسب ناقص)، و `OPENAI_COMPAT_*` في `config.js` و `.env.example` (قيم فاضية) و `README.md`، و 8 tests (`a4c86c4`). الـ tests 102/102، والـ lint والـ format ✅. لسه مستنية تجربة حقيقية على سيرفر.
 - تنظيف: `src/engines/errors.js` و `test/engine-errors.test.js` كانوا ظاهرين `M` بسبب الـ line endings بس (المحتوى زي الـ commit)، فاترجعوا من HEAD، والـ status بقى نضيف. وشجرة `src/engines/` اتضافت في `README.md`.
+- A.4: migrations runner في `src/migrations/` (`runner.js` و `001-baseline.js` و `index.js`) وجدول `schema_migrations`، وكل migration جوه transaction لوحده، و `src/db.js` فاضل فيه الـ PRAGMAs ونداء `migrate` بس، و 6 tests (`4925aea`، branch `feat/phase-a-migrations`). Backup قبلها: `data/backups/ai-chat-2026-12-12T05-10-52-before-a4.db`. التجربة الحقيقية: عدد الصفوف ماتغيّرش، و `schema_migrations` فيه `1 baseline` بس، والـ login والرسايل شغالين، و `integrity_check` ok. الـ tests 108/108، والـ lint والـ format ✅.
 
 ## حاجات مفتوحة
 
@@ -187,7 +188,7 @@ AxI API (Node)
 - [x] A.1 تمرين: مسار رسالة واحدة من الـ composer للرد (قراءة بس).
 - [x] A.2 أول ADR: `docs/adr/0001-engine-architecture.md`.
 - [x] A.3 Engine interface و `EngineRegistry` بدل الـ provider الحالي، مع tests.
-- [ ] A.4 أداة migrations بدل الـ `ALTER` اليدوي في `db.js` (مع backup).
+- [x] A.4 أداة migrations بدل الـ `ALTER` اليدوي في `db.js` (مع backup).
 - [ ] A.5 فصل الـ mode في الـ DB.
 - [ ] A.6 تقسيم `App.jsx` لـ components و hooks.
 - [ ] A.7 بداية TypeScript على ملفات صغيرة.

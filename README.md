@@ -98,6 +98,10 @@ src/
 ├── app.js                          # Express app (security, logging, routes)
 ├── config.js                       # Environment variable validation
 ├── db.js                           # SQLite schema and migrations (node:sqlite)
+├── migrations/
+│   ├── runner.js                   # migrate(): each migration once, in a transaction
+│   ├── index.js                    # The ordered list of migrations
+│   └── 001-baseline.js             # The schema before migrations existed
 ├── auth.js                         # Password hashing and session tokens
 ├── ai.js                           # System prompt + askAI / streamEvents on the engine registry
 ├── engines/
