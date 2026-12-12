@@ -2,7 +2,7 @@
 
 > ده ملف ذاكرة المشروع. في أول كل جلسة اقراه، وكمّل من "إحنا فين دلوقتي".
 >
-> آخر تحديث: 2026-12-11
+> آخر تحديث: 2026-12-12
 
 ## إزاي نستخدم الملف ده
 
@@ -13,10 +13,10 @@
 
 ## إحنا فين دلوقتي
 
-- **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.3.
-- **الـ Branch:** `feat/phase-a-migrations` (متفرّع من `main` عند `ca12774`).
+- **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.6.
+- **الـ Branch:** `feat/phase-a-mode` (متفرّع من `feat/phase-a-migrations` عند `84f4006`).
 - **`main`:** فيه `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** A.5: فصل الـ mode في الـ DB (أول migration جديد `002`، مع backup قبله وتجربة حقيقية بعده).
+- **الخطوة الجاية:** A.6: تقسيم `App.jsx` لـ components و hooks.
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
@@ -74,6 +74,28 @@
 - تنظيف: `src/engines/errors.js` و `test/engine-errors.test.js` كانوا ظاهرين `M` بسبب الـ line endings بس (المحتوى زي الـ commit)، فاترجعوا من HEAD، والـ status بقى نضيف. وشجرة `src/engines/` اتضافت في `README.md`.
 - A.4: migrations runner في `src/migrations/` (`runner.js` و `001-baseline.js` و `index.js`) وجدول `schema_migrations`، وكل migration جوه transaction لوحده، و `src/db.js` فاضل فيه الـ PRAGMAs ونداء `migrate` بس، و 6 tests (`4925aea`، branch `feat/phase-a-migrations`). Backup قبلها: `data/backups/ai-chat-2026-12-12T05-10-52-before-a4.db`. التجربة الحقيقية: عدد الصفوف ماتغيّرش، و `schema_migrations` فيه `1 baseline` بس، والـ login والرسايل شغالين، و `integrity_check` ok. الـ tests 108/108، والـ lint والـ format ✅.
 
+### 2026-12-12
+
+- A.5 (D-002): migration `002-modes`. التفاصيل:
+    - بيضيف `conversations.mode` بقيمة `normal` أو `hacking`، والافتراضي `normal`، وعليه `CHECK`.
+    - بيضيف index اسمه `idx_conversations_user_mode`.
+    - بيضيف جدول `user_mode_settings`، وفيه تعليمات لكل user ولكل mode.
+    - التعليمات المحفوظة اتنسخت لـ `normal`. عمود `users.instructions` فضل موجود، بس الكود بطّل يقرا منه ويكتب فيه.
+    - `POST` و `GET /api/conversations` بياخدوا `mode`، والافتراضي `normal`. الـ `hacking` بيرجّع 403 لحد D-003 و D-004، والـ mode الغلط بيرجّع 400.
+    - التعليمات بتتقري حسب `conversation.mode`، و `/api/auth/me` شغال على `normal` زي الأول.
+    - الـ tests: 6 جداد، والقديمة بتاعة الـ migrations اتحدّثت (`[1, 2]`، والـ migration الفاشل بقى `id: 100`).
+    - الـ commit `dc9708a` على branch `feat/phase-a-mode`.
+    - Backup قبلها: `data/backups/ai-chat-2026-12-12T17-58-03.db`.
+    - التجربة الحقيقية:
+        - عدد الصفوف ماتغيّرش (45 محادثة و 232 رسالة).
+        - `schema_migrations` فيه `1` و `2`.
+        - الـ 45 محادثة بقوا `normal`.
+        - التعليمات اتنسخت بالحرف.
+        - `integrity_check` ok، ومفيش مشاكل في الـ foreign keys.
+        - الواجهة اتجرّبت: المحادثات القديمة، والتعليمات، ورسالة جديدة، و regenerate.
+    - الـ tests 114/114، والـ lint والـ format ✅.
+- Docs لـ A.5: ADR 0002، و `docs/API.md` (الـ `mode`، و `GET` و `PATCH /api/auth/me` بالـ `instructions`)، وشجرة `src/migrations/` في `README.md`.
+
 ## حاجات مفتوحة
 
 - [x] merge لـ `feat/search` في `main` (PR #36).
@@ -84,11 +106,12 @@
 - [x] محمود: المحرك self-hosted (D-010).
 - [ ] (مؤجّل، شغل محمود) إيه الـ GPU المتاحة؟ مش بيوقف شغلنا (D-011).
 - [ ] Hacking Mode لمين في الأول: إنت وفريقك بس، ولا أي حد يسجّل؟
+- [ ] فتح PR لـ branches الـ Phase A في `main` (آخرهم `feat/phase-a-mode`).
 
 ## القرارات (هتتحول لـ ADRs)
 
 - **D-001 Modular Monolith + Engine Adapters:** backend واحد مقسوم لـ `core/` و `normal/` و `sec/` و `engines/` بحدود صارمة. الاستثناء: محرك الـ Hacking والـ Tool Runner على جهاز محمود، ومعزولين فيزيائيًا.
-- **D-002 الـ mode بيتحدد من الـ DB:** من الـ conversation أو الـ engagement المتخزن، مش من الـ request.
+- **D-002 الـ mode بيتحدد من الـ DB:** من الـ conversation أو الـ engagement المتخزن، مش من الـ request. اتنفّذ في A.5 (`dc9708a`)، والتفاصيل في `docs/adr/0002-conversation-mode.md`.
 - **D-003 Step-up auth:** دخول Hacking Mode محتاج TOTP أو WebAuthn وصلاحية (role)، و session أقصر.
 - **D-004 التصريح جوه النظام:** Scope enforcement، و Plan / Approve / Execute، و audit log. الموديل مش هو اللي بيقرر الصلاحية.
 - **D-005 تأثيرات الانتقال:** Canvas 2D للـ binary rain، و CSS للـ glitch والألوان، و WebGL اختياري بعدين، و crossfade مع `prefers-reduced-motion`.
@@ -189,7 +212,7 @@ AxI API (Node)
 - [x] A.2 أول ADR: `docs/adr/0001-engine-architecture.md`.
 - [x] A.3 Engine interface و `EngineRegistry` بدل الـ provider الحالي، مع tests.
 - [x] A.4 أداة migrations بدل الـ `ALTER` اليدوي في `db.js` (مع backup).
-- [ ] A.5 فصل الـ mode في الـ DB.
+- [x] A.5 فصل الـ mode في الـ DB.
 - [ ] A.6 تقسيم `App.jsx` لـ components و hooks.
 - [ ] A.7 بداية TypeScript على ملفات صغيرة.
 - [ ] A.8 تقييم الـ backend framework الحالي مقارنة بـ Fastify (ADR).

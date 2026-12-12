@@ -101,7 +101,8 @@ src/
 ├── migrations/
 │   ├── runner.js                   # migrate(): each migration once, in a transaction
 │   ├── index.js                    # The ordered list of migrations
-│   └── 001-baseline.js             # The schema before migrations existed
+│   ├── 001-baseline.js             # The schema before migrations existed
+│   └── 002-modes.js                # conversations.mode and per-mode settings
 ├── auth.js                         # Password hashing and session tokens
 ├── ai.js                           # System prompt + askAI / streamEvents on the engine registry
 ├── engines/
