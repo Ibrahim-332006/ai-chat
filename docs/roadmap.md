@@ -109,7 +109,11 @@
     - `web/src/useSidebar.js`: `sidebarOpen` و `collapsed` و `isDesktop`، والـ `matchMedia` effect، و `toggleSidebar` و `expandAndSearch` و `openSearch` (بالـ `flushSync` زي ما هم).
     - `web/src/useHotkeys.js`: Ctrl+K و Ctrl+/ بـ listener واحد، والـ handlers في `ref` علشان مايبقاش فيه stale closure. `IS_MAC` اتنقل هنا.
     - `web/src/Rail.jsx`: الـ rail كـ component من غير state، كل حاجة جاياله props.
-    - الاختبار: tests الـ `web` 94/94 (و `App.test.jsx` ماتغيّرش)، والـ lint والـ build ✅، و tests الـ backend 114/114، والسلوك اتجرّب في المتصفح.
+    - الاختبار: tests الـ `web` 94/94 (و `App.test.jsx` ماتغيّرش)، والـ lint والـ build ✅، و tests الـ backend 114/114.
+    - ⚠️ الـ auto-scroll effect (`scrollIntoView` على `[messages]`) اتمسح بالغلط في `53ed0f9`، والـ tests ماكشفتهوش لأن `scrollIntoView` كان mock من غير ما حد يتأكد إنه اتنادى.
+- تصليح A.6.2: الـ scroll effect رجع في `App.jsx`، واتضاف test `scrolls to the newest message when a conversation opens`. الـ test فشل قبل التصليح ونجح بعده. الـ commit `9ec95c8`.
+    - الاختبار: tests الـ `web` 95/95، والـ lint والـ build ✅، و tests الـ backend 114/114. عدد الـ effects اتراجع: 3 في `App.jsx`، وواحد في `useSidebar.js`، وواحد في `useHotkeys.js`، زي الخمسة اللي كانوا قبل A.6.2.
+    - الدرس: في كل خطوة تقسيم، الفحص يشمل كل `useEffect` اتنقل أو فضل في مكانه.
 
 ## حاجات مفتوحة
 
