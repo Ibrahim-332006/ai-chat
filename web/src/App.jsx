@@ -6,9 +6,7 @@ import {
     deleteConversation,
     getConversation,
     getMe,
-    listConversations,
     regenerateStream,
-    renameConversation,
     sendMessageStream,
     uploadAttachment,
 } from './api';
@@ -19,15 +17,15 @@ import History from './History';
 import Shortcuts from './Shortcuts';
 import Attachments, { PendingFiles } from './Attachments';
 import Camera from './Camera';
-import Menu from './Menu';
 import Rail from './Rail';
-import { AttachIcon, CameraIcon, GearIcon, SendIcon, StopIcon } from './Icons';
+import SidebarPanel from './SidebarPanel';
+import { AttachIcon, CameraIcon, SendIcon, StopIcon } from './Icons';
 import { ACCEPT, MAX_FILES, checkFile } from './files';
-import { groupConversations } from './groups';
-import { conversationToMarkdown, downloadMarkdown, exportFileName, getPins, savePins } from './sidebar';
+import { conversationToMarkdown, downloadMarkdown, exportFileName } from './sidebar';
 import { getTheme, setTheme } from './theme';
 import { useSidebar } from './useSidebar';
-import { IS_MAC, useHotkeys } from './useHotkeys';
+import { useHotkeys } from './useHotkeys';
+import { useConversations } from './useConversations';
 
 // "system" has no fixed answer, so ask the OS what it is showing right now
 function isDarkTheme(theme) {
@@ -37,14 +35,11 @@ function isDarkTheme(theme) {
 }
 
 export default function App({ onLogout }) {
-    const [conversations, setConversations] = useState([]);
     const [activeId, setActiveId] = useState(null);
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState('');
     const [sending, setSending] = useState(false);
     const [error, setError] = useState('');
-    const [editingId, setEditingId] = useState(null);
-    const [editTitle, setEditTitle] = useState('');
     const [editingMessage, setEditingMessage] = useState(false);
     const [copiedIndex, setCopiedIndex] = useState(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
@@ -53,7 +48,6 @@ export default function App({ onLogout }) {
     const [theme, setThemeChoice] = useState(getTheme);
     const [email, setEmail] = useState('');
     const [search, setSearch] = useState('');
-    const [pins, setPins] = useState(getPins);
     const {
         sidebarOpen,
         setSidebarOpen,
@@ -65,6 +59,17 @@ export default function App({ onLogout }) {
         expandAndSearch,
         openSearch,
     } = useSidebar();
+    const {
+        conversations,
+        visibleConversations,
+        filteredConversations,
+        groupedConversations,
+        pins,
+        refreshList,
+        renameTitle,
+        updatePins,
+        togglePin,
+    } = useConversations({ activeId, search, setError });
     const abortRef = useRef(null);
     const bottomRef = useRef(null);
 
@@ -76,22 +81,6 @@ export default function App({ onLogout }) {
     const [cameraOpen, setCameraOpen] = useState(false);
 
     // The conversation ends with a user message and its reply: it can be regenerated or edited
-    // Empty conversations stay hidden, except the open one
-    const visibleConversations = conversations.filter(
-        (c) => c.messageCount !== 0 || c.id === activeId
-    );
-    const filteredConversations = search.trim()
-        ? visibleConversations.filter((c) =>
-            c.title.toLowerCase().includes(search.trim().toLowerCase()))
-        : visibleConversations;
-
-    // Pinned conversations go first in their own group; the rest keep their date groups
-    const pinnedConversations = filteredConversations.filter((c) => pins.includes(c.id));
-    const groupedConversations = [
-        ...(pinnedConversations.length ? [{ label: 'Pinned', items: pinnedConversations }] : []),
-        ...groupConversations(filteredConversations.filter((c) => !pins.includes(c.id))),
-    ];
-
     const canRegenerate =
         !sending &&
         messages.length >= 2 &&
@@ -102,24 +91,6 @@ export default function App({ onLogout }) {
         ? input.trim() !== ''
         : !pending.some((p) => p.status === 'uploading') &&
         (input.trim() !== '' || pending.some((p) => p.status === 'ready'));
-
-    async function refreshList() {
-        setConversations(await listConversations());
-    }
-
-    useEffect(() => {
-        let cancelled = false;
-        listConversations()
-            .then((list) => {
-                if (!cancelled) setConversations(list);
-            })
-            .catch((err) => {
-                if (!cancelled) setError(err.message);
-            });
-        return () => {
-            cancelled = true;
-        };
-    }, []);
 
     // The signed-in email for the sidebar footer (stays empty if it cannot load)
     useEffect(() => {
@@ -185,44 +156,6 @@ export default function App({ onLogout }) {
         } catch (err) {
             setError(err.message);
         }
-    }
-
-    function startRename(conversation) {
-        setEditingId(conversation.id);
-        setEditTitle(conversation.title);
-    }
-
-    async function saveTitle(e) {
-        e.preventDefault();
-        const id = editingId;
-        const title = editTitle.trim();
-        setEditingId(null);
-        if (!title) return;
-        try {
-            await renameConversation(id, title);
-            await refreshList();
-        } catch (err) {
-            setError(err.message);
-        }
-    }
-
-    async function renameFromHistory(id, title) {
-        try {
-            await renameConversation(id, title);
-            await refreshList();
-        } catch (err) {
-            setError(err.message);
-        }
-    }
-
-    // Pins live in this browser only (the server has no pin field)
-    function updatePins(next) {
-        savePins(next);
-        setPins(next);
-    }
-
-    function togglePin(id) {
-        updatePins(pins.includes(id) ? pins.filter((p) => p !== id) : [id, ...pins]);
     }
 
     // Downloads the whole conversation as a .md file, built in the browser from the saved messages
@@ -511,160 +444,27 @@ export default function App({ onLogout }) {
                 aria-hidden="true"
                 onClick={() => setSidebarOpen(false)}
             />
-            <aside id="sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
-                <div className="brand">
-                    {/* On desktop the logo is at the top of the rail */}
-                    {!isDesktop && <Logo className="brand-mark" />}
-                    <span className="brand-name">AxI</span>
-                </div>
-                {/* On desktop New chat and History are in the rail */}
-                {!isDesktop && (
-                    <>
-                        <button className="new-chat" onClick={newConversation}>
-                            + New chat
-                        </button>
-                        <button
-                            type="button"
-                            className="new-chat"
-                            aria-haspopup="dialog"
-                            onClick={() => setHistoryOpen(true)}
-                        >
-                            History
-                        </button>
-                    </>
-                )}
-                <div className="search-wrap">
-                    <input
-                        ref={searchRef}
-                        className="search-conversations"
-                        type="search"
-                        dir="auto"
-                        placeholder="Search conversations…"
-                        aria-keyshortcuts="Control+K Meta+K"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Escape' && search) {
-                                e.stopPropagation();
-                                setSearch('');
-                            }
-                        }}
-                    />
-                    {search ? (
-                        <button
-                            type="button"
-                            className="search-clear"
-                            aria-label="Clear search"
-                            onClick={() => setSearch('')}
-                        >
-                            ×
-                        </button>
-                    ) : (
-                        <kbd className="search-shortcut" aria-hidden="true">
-                            {IS_MAC ? '⌘K' : 'Ctrl K'}
-                        </kbd>
-                    )}
-                </div>
-
-                <nav className="conversation-groups" aria-label="Conversations">
-                    {groupedConversations.map((group) => (
-                        <section key={group.label} className="conversation-group">
-                            <h3 className="group-label">{group.label}</h3>
-                            <ul>
-                                {group.items.map((c) => (
-                                    <li key={c.id} className={c.id === activeId ? 'active' : ''}>
-                                        {editingId === c.id ? (
-                                            <form className="rename" onSubmit={saveTitle}>
-                                                <input
-                                                    autoFocus
-                                                    dir="auto"
-                                                    value={editTitle}
-                                                    maxLength={100}
-                                                    onChange={(e) => setEditTitle(e.target.value)}
-                                                    onKeyDown={(e) => {
-                                                        if (e.key === 'Escape') setEditingId(null);
-                                                    }}
-                                                    onBlur={() => setEditingId(null)}
-                                                />
-                                            </form>
-                                        ) : (
-                                            <>
-                                                <button
-                                                    className="title"
-                                                    dir="auto"
-                                                    onClick={() => openConversation(c.id)}
-                                                >
-                                                    {c.title}
-                                                </button>
-                                                {/* Rename, pin, export and delete all live in one menu, so the title gets the room */}
-                                                <Menu
-                                                    label="More options"
-                                                    icon="⋯"
-                                                    buttonClassName="icon"
-                                                    items={[
-                                                        {
-                                                            label: 'Rename',
-                                                            icon: '✎',
-                                                            onSelect: () => startRename(c),
-                                                        },
-                                                        {
-                                                            label: pins.includes(c.id) ? 'Unpin' : 'Pin',
-                                                            icon: '📌',
-                                                            onSelect: () => togglePin(c.id),
-                                                        },
-                                                        {
-                                                            label: 'Export as Markdown',
-                                                            icon: '⤓',
-                                                            onSelect: () => exportConversation(c.id),
-                                                        },
-                                                        {
-                                                            label: 'Delete',
-                                                            icon: '🗑',
-                                                            danger: true,
-                                                            onSelect: () => removeConversation(c.id),
-                                                        },
-                                                    ]}
-                                                />
-                                            </>
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-                        </section>
-                    ))}
-
-                    {filteredConversations.length === 0 && search.trim() && (
-                        <p className="empty-search">No conversations match "{search}"</p>
-                    )}
-                </nav>
-                <footer className="sidebar-footer">
-                    {/* Theme, shortcuts and log out live in the account menu; Settings keeps its own button */}
-                    <Menu
-                        label={email ? `Account: ${email}` : 'Account'}
-                        buttonClassName="account-button"
-                        icon={
-                            <>
-                                <span className="account-avatar" aria-hidden="true">
-                                    {email.charAt(0).toUpperCase() || '?'}
-                                </span>
-                                <span className="account-email" dir="auto">
-                                    {email}
-                                </span>
-                            </>
-                        }
-                        items={accountItems}
-                    />
-                    <button
-                        type="button"
-                        className="settings-button"
-                        aria-label="Settings"
-                        title="Settings"
-                        onClick={() => setSettingsOpen(true)}
-                    >
-                        <GearIcon />
-                    </button>
-                </footer>
-            </aside>
+            <SidebarPanel
+                open={sidebarOpen}
+                isDesktop={isDesktop}
+                searchRef={searchRef}
+                search={search}
+                onSearchChange={setSearch}
+                groups={groupedConversations}
+                noMatches={filteredConversations.length === 0}
+                activeId={activeId}
+                pins={pins}
+                email={email}
+                accountItems={accountItems}
+                onNewChat={newConversation}
+                onHistory={() => setHistoryOpen(true)}
+                onSettings={() => setSettingsOpen(true)}
+                onOpen={openConversation}
+                onRename={renameTitle}
+                onTogglePin={togglePin}
+                onExport={exportConversation}
+                onDelete={removeConversation}
+            />
             {settingsOpen && (
                 <Settings
                     email={email}
@@ -688,7 +488,7 @@ export default function App({ onLogout }) {
                         setHistoryOpen(false);
                         openConversation(id);
                     }}
-                    onRename={renameFromHistory}
+                    onRename={renameTitle}
                     onDelete={removeConversation}
                     onClose={() => setHistoryOpen(false)}
                 />
