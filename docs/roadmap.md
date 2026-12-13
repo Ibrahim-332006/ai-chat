@@ -16,7 +16,7 @@
 - **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.6.
 - **الـ Branch:** `feat/phase-a-app-split` (متفرّع من `feat/phase-a-mode` عند `2ec1e62`).
 - **`main`:** فيه `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** A.6.2: `useSidebar` و `useHotkeys` و `Rail.jsx` (A.6.1 خلصت).
+- **الخطوة الجاية:** A.6.3: `useConversations` و `Sidebar.jsx` و `ConversationList.jsx` (A.6.1 و A.6.2 خلصوا).
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
@@ -105,6 +105,11 @@
     - قرار نقل `isDarkTheme` لـ `theme.js` مستني لحد A.6.5.
 - A.6.1: الـ 9 SVG icons اتنقلوا من `App.jsx` لـ `web/src/Icons.jsx`. الـ commit `2dcc857`.
     - الاختبار: tests الـ `web` 94/94، والـ lint والـ build ✅، و tests الـ backend 114/114، والشكل اتجرّب في المتصفح.
+- A.6.2: حالة الـ sidebar والـ keyboard shortcuts والـ rail اتنقلوا من `App.jsx`. الـ commit `53ed0f9`.
+    - `web/src/useSidebar.js`: `sidebarOpen` و `collapsed` و `isDesktop`، والـ `matchMedia` effect، و `toggleSidebar` و `expandAndSearch` و `openSearch` (بالـ `flushSync` زي ما هم).
+    - `web/src/useHotkeys.js`: Ctrl+K و Ctrl+/ بـ listener واحد، والـ handlers في `ref` علشان مايبقاش فيه stale closure. `IS_MAC` اتنقل هنا.
+    - `web/src/Rail.jsx`: الـ rail كـ component من غير state، كل حاجة جاياله props.
+    - الاختبار: tests الـ `web` 94/94 (و `App.test.jsx` ماتغيّرش)، والـ lint والـ build ✅، و tests الـ backend 114/114، والسلوك اتجرّب في المتصفح.
 
 ## حاجات مفتوحة
 
