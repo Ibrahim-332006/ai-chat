@@ -140,6 +140,10 @@ export default function App({ onLogout }) {
         onToggleShortcuts: () => setShortcutsOpen((open) => !open),
     });
 
+    // Keep the newest message in view while replies stream in
+    useEffect(() => {
+        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [messages]);
 
     async function openConversation(id) {
         abortRef.current?.abort();
