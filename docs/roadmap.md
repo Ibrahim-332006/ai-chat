@@ -2,7 +2,7 @@
 
 > ده ملف ذاكرة المشروع. في أول كل جلسة اقراه، وكمّل من "إحنا فين دلوقتي".
 >
-> آخر تحديث: 2026-12-12
+> آخر تحديث: 2026-12-13
 
 ## إزاي نستخدم الملف ده
 
@@ -14,9 +14,9 @@
 ## إحنا فين دلوقتي
 
 - **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.6.
-- **الـ Branch:** `feat/phase-a-mode` (متفرّع من `feat/phase-a-migrations` عند `84f4006`).
+- **الـ Branch:** `feat/phase-a-app-split` (متفرّع من `feat/phase-a-mode` عند `2ec1e62`).
 - **`main`:** فيه `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** A.6: تقسيم `App.jsx` لـ components و hooks.
+- **الخطوة الجاية:** A.6.2: `useSidebar` و `useHotkeys` و `Rail.jsx` (A.6.1 خلصت).
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
@@ -95,6 +95,16 @@
         - الواجهة اتجرّبت: المحادثات القديمة، والتعليمات، ورسالة جديدة، و regenerate.
     - الـ tests 114/114، والـ lint والـ format ✅.
 - Docs لـ A.5: ADR 0002، و `docs/API.md` (الـ `mode`، و `GET` و `PATCH /api/auth/me` بالـ `instructions`)، وشجرة `src/migrations/` في `README.md`.
+
+### 2026-12-13
+
+- A.6 (تقسيم `App.jsx`): الخطة اتفقنا عليها. التقسيم نقل بس، من غير تغيير في السلوك أو الشكل أو الـ CSS:
+    - الملفات في `web/src/` على طول، و commit لكل خطوة فرعية، على branch `feat/phase-a-app-split`.
+    - الخطوات: A.6.1 الـ icons، و A.6.2 `useSidebar` و `useHotkeys` و `Rail.jsx`، و A.6.3 `useConversations` و `Sidebar.jsx` و `ConversationList.jsx`، و A.6.4 `useAttachments` و `Composer.jsx` و `MessageList.jsx`، و A.6.5 `useChat` وتنضيف `App.jsx`.
+    - شبكة الأمان: `App.test.jsx` لازم يفضل ناجح من غير ما يتغيّر فيه ولا سطر.
+    - قرار نقل `isDarkTheme` لـ `theme.js` مستني لحد A.6.5.
+- A.6.1: الـ 9 SVG icons اتنقلوا من `App.jsx` لـ `web/src/Icons.jsx`. الـ commit `2dcc857`.
+    - الاختبار: tests الـ `web` 94/94، والـ lint والـ build ✅، و tests الـ backend 114/114، والشكل اتجرّب في المتصفح.
 
 ## حاجات مفتوحة
 
