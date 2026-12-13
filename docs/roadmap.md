@@ -16,7 +16,7 @@
 - **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.6.
 - **الـ Branch:** `feat/phase-a-app-split` (متفرّع من `feat/phase-a-mode` عند `2ec1e62`).
 - **`main`:** فيه `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** A.6.3: `useConversations` و `Sidebar.jsx` و `ConversationList.jsx` (A.6.1 و A.6.2 خلصوا).
+- **الخطوة الجاية:** A.6.4: `useAttachments` و `Composer.jsx` و `MessageList.jsx` (A.6.1 و A.6.2 و A.6.3 خلصوا).
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
@@ -112,8 +112,14 @@
     - الاختبار: tests الـ `web` 94/94 (و `App.test.jsx` ماتغيّرش)، والـ lint والـ build ✅، و tests الـ backend 114/114.
     - ⚠️ الـ auto-scroll effect (`scrollIntoView` على `[messages]`) اتمسح بالغلط في `53ed0f9`، والـ tests ماكشفتهوش لأن `scrollIntoView` كان mock من غير ما حد يتأكد إنه اتنادى.
 - تصليح A.6.2: الـ scroll effect رجع في `App.jsx`، واتضاف test `scrolls to the newest message when a conversation opens`. الـ test فشل قبل التصليح ونجح بعده. الـ commit `9ec95c8`.
-    - الاختبار: tests الـ `web` 95/95، والـ lint والـ build ✅، و tests الـ backend 114/114. عدد الـ effects اتراجع: 3 في `App.jsx`، وواحد في `useSidebar.js`، وواحد في `useHotkeys.js`، زي الخمسة اللي كانوا قبل A.6.2.
+    - الاختبار: tests الـ `web` 95/95، والـ lint والـ build ✅، و tests الـ backend 114/114. عدد الـ effects اتراجع: 3 في `App.jsx`، وواحد في `useSidebar.js`، واتنين في `useHotkeys.js` (واحد منهم جديد بيحدّث `handlersRef`، وده جزء من الـ latest-ref pattern)، يعني الخمسة اللي كانوا قبل A.6.2 موجودين كلهم.
     - الدرس: في كل خطوة تقسيم، الفحص يشمل كل `useEffect` اتنقل أو فضل في مكانه.
+- A.6.3: قايمة المحادثات والـ sidebar اتنقلوا من `App.jsx`. الـ commit `cf6e61d`.
+    - `web/src/useConversations.js`: القايمة والتحميل الأول و `refreshList`، والـ pins، والفلترة والتجميع، و `renameTitle` (بيستخدمها الـ sidebar والـ History). بياخد `activeId` و `search` و `setError` كـ parameters لحد ما ييجي `useChat`.
+    - `web/src/ConversationList.jsx`: الـ groups وقايمة كل محادثة، و `editingId` و `editTitle` بقوا local state جوّاه.
+    - `web/src/SidebarPanel.jsx`: الـ `<aside>` كله من غير state. الاسم اتغيّر من `Sidebar.jsx` علشان مايتلخبطش مع `sidebar.js` على Windows (الأسماء مش case-sensitive).
+    - `App.jsx` نزل لـ 678 سطر (كان 874 قبل الخطوة، و 1087 في الأول).
+    - الاختبار: tests الـ `web` 95/95 (و `App.test.jsx` ماتغيّرش)، والـ lint والـ build ✅، و tests الـ backend 114/114. الـ effects: 2 في `App.jsx` (`getMe` والـ scroll)، وواحد في `useConversations.js`، وواحد في `useSidebar.js`، واتنين في `useHotkeys.js`. التجربة في المتصفح حسب تأكيدك.
 
 ## حاجات مفتوحة
 
