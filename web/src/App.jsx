@@ -1,31 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import Markdown from 'react-markdown';
 import {
     createConversation,
-    deleteAttachment,
     deleteConversation,
     getConversation,
     getMe,
     regenerateStream,
     sendMessageStream,
-    uploadAttachment,
 } from './api';
 import './App.css';
 import Settings from './Settings';
-import Logo from './Logo';
 import History from './History';
 import Shortcuts from './Shortcuts';
-import Attachments, { PendingFiles } from './Attachments';
-import Camera from './Camera';
 import Rail from './Rail';
 import SidebarPanel from './SidebarPanel';
-import { AttachIcon, CameraIcon, SendIcon, StopIcon } from './Icons';
-import { ACCEPT, MAX_FILES, checkFile } from './files';
+import MessageList from './MessageList';
+import Composer from './Composer';
 import { conversationToMarkdown, downloadMarkdown, exportFileName } from './sidebar';
 import { getTheme, setTheme } from './theme';
 import { useSidebar } from './useSidebar';
 import { useHotkeys } from './useHotkeys';
 import { useConversations } from './useConversations';
+import { useAttachments } from './useAttachments';
 
 // "system" has no fixed answer, so ask the OS what it is showing right now
 function isDarkTheme(theme) {
@@ -41,7 +36,6 @@ export default function App({ onLogout }) {
     const [sending, setSending] = useState(false);
     const [error, setError] = useState('');
     const [editingMessage, setEditingMessage] = useState(false);
-    const [copiedIndex, setCopiedIndex] = useState(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [historyOpen, setHistoryOpen] = useState(false);
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -71,14 +65,19 @@ export default function App({ onLogout }) {
         togglePin,
     } = useConversations({ activeId, search, setError });
     const abortRef = useRef(null);
-    const bottomRef = useRef(null);
 
-    const fileInputRef = useRef(null);
-    const fileKeyRef = useRef(0);
-    // Files picked for the next message: { key, file, type, kind, name, size, previewUrl, status, id, error, controller }
-    const [pending, setPending] = useState([]);
-    const cameraInputRef = useRef(null);
-    const [cameraOpen, setCameraOpen] = useState(false);
+    // Files picked for the next message, their uploads, and the camera
+    const {
+        pending,
+        setPending,
+        cameraInputRef,
+        cameraOpen,
+        setCameraOpen,
+        pickFiles,
+        removePending,
+        openCamera,
+        takePhoto,
+    } = useAttachments({ setError });
 
     // The conversation ends with a user message and its reply: it can be regenerated or edited
     const canRegenerate =
@@ -110,11 +109,6 @@ export default function App({ onLogout }) {
         onSearch: openSearch,
         onToggleShortcuts: () => setShortcutsOpen((open) => !open),
     });
-
-    // Keep the newest message in view while replies stream in
-    useEffect(() => {
-        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, [messages]);
 
     async function openConversation(id) {
         abortRef.current?.abort();
@@ -216,16 +210,6 @@ export default function App({ onLogout }) {
         { label: 'Log out', icon: '⎋', onSelect: onLogout },
     ];
 
-    async function copyReply(text, index) {
-        try {
-            await navigator.clipboard.writeText(text);
-            setCopiedIndex(index);
-            setTimeout(() => setCopiedIndex(null), 1500);
-        } catch {
-            setError('Could not copy to the clipboard');
-        }
-    }
-
     function stop() {
         abortRef.current?.abort();
     }
@@ -272,73 +256,6 @@ export default function App({ onLogout }) {
     function cancelEdit() {
         setEditingMessage(false);
         setInput('');
-    }
-
-    // Each picked file is checked here, then uploaded on its own; a bad file shows its error in its chip
-    function pickFiles(e) {
-        const picked = [...e.target.files];
-        e.target.value = ''; // lets the same file be picked again after removing it
-        addFiles(picked);
-    }
-
-    function addFiles(picked) {
-        const room = MAX_FILES - pending.length;
-        if (picked.length > room) setError(`You can attach up to ${MAX_FILES} files`);
-
-        const items = picked.slice(0, Math.max(room, 0)).map((file) => {
-            const check = checkFile(file);
-            fileKeyRef.current += 1;
-            return {
-                key: fileKeyRef.current,
-                file,
-                name: file.name,
-                size: file.size,
-                type: check.type,
-                kind: check.kind ?? null,
-                previewUrl: check.kind === 'image' ? URL.createObjectURL(file) : null,
-                status: check.error ? 'error' : 'uploading',
-                error: check.error ?? '',
-                controller: new AbortController(),
-            };
-        });
-        setPending((prev) => [...prev, ...items]);
-        items.filter((item) => item.status === 'uploading').forEach(uploadPending);
-    }
-
-    function updatePending(key, changes) {
-        setPending((prev) => prev.map((p) => (p.key === key ? { ...p, ...changes } : p)));
-    }
-
-    async function uploadPending(item) {
-        try {
-            const saved = await uploadAttachment(item.file, {
-                type: item.type,
-                signal: item.controller.signal,
-            });
-            updatePending(item.key, { status: 'ready', id: saved.id });
-        } catch (err) {
-            if (err.name !== 'AbortError') updatePending(item.key, { status: 'error', error: err.message });
-        }
-    }
-
-    function removePending(item) {
-        setPending((prev) => prev.filter((p) => p.key !== item.key));
-        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
-        if (item.status === 'uploading') item.controller.abort();
-        // The server also removes unsent files after 24 hours, so a failed delete is harmless
-        else if (item.status === 'ready') deleteAttachment(item.id).catch(() => { });
-    }
-
-    // Phones open their own camera app from a file input; desktops get the live preview dialog
-    function openCamera() {
-        if (window.matchMedia?.('(pointer: coarse)').matches) cameraInputRef.current?.click();
-        else setCameraOpen(true);
-    }
-
-    // A photo from the dialog is checked and uploaded like any picked file
-    function takePhoto(file) {
-        setCameraOpen(false);
-        addFiles([file]);
     }
 
     // editedText is undefined for a plain regenerate
@@ -513,166 +430,36 @@ export default function App({ onLogout }) {
                     <span className="topbar-brand">AxI</span>
                 </header>
 
-                <div className="messages">
-                    {messages.length === 0 && (
-                        // Only the logo is shown; screen readers still hear the name
-                        <div className="empty-state" role="img" aria-label="AxI">
-                            <Logo size={64} />
-                        </div>
-                    )}
-                    {messages.map((m, i) => {
-                        const streaming = sending && i === messages.length - 1;
-                        const isLastReply = canRegenerate && i === messages.length - 1;
-                        const isLastQuestion = canRegenerate && i === messages.length - 2;
-                        return (
-                            <div key={i} className={`message ${m.role}`} dir="auto">
-                                <Attachments files={m.attachments} />
-                                {m.content ? (
-                                    m.role === 'assistant' ? (
-                                        <Markdown>{m.content}</Markdown>
-                                    ) : (
-                                        m.content
-                                    )
-                                ) : streaming ? (
-                                    <span className="typing-dots">
-                                        <span></span>
-                                        <span></span>
-                                        <span></span>
-                                    </span>
-                                ) : (
-                                    ''
-                                )}
-
-                                {m.role === 'assistant' && m.content && !streaming && (
-                                    <div className="actions">
-                                        <button
-                                            className="copy"
-                                            type="button"
-                                            onClick={() => copyReply(m.content, i)}
-                                        >
-                                            {copiedIndex === i ? 'Copied' : 'Copy'}
-                                        </button>
-                                        {isLastReply && (
-                                            <button
-                                                className="copy"
-                                                type="button"
-                                                onClick={() => regenerate()}
-                                            >
-                                                Regenerate
-                                            </button>
-                                        )}
-                                    </div>
-                                )}
-                                {isLastQuestion && !editingMessage && (
-                                    <div className="actions">
-                                        <button className="copy" type="button" onClick={startEdit}>
-                                            Edit
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        );
-                    })}
-                    <div ref={bottomRef} />
-                </div>
+                <MessageList
+                    messages={messages}
+                    sending={sending}
+                    canRegenerate={canRegenerate}
+                    editingMessage={editingMessage}
+                    onRegenerate={regenerate}
+                    onEdit={startEdit}
+                    onError={setError}
+                />
 
                 {error && <div className="error">{error}</div>}
 
-                {editingMessage && (
-                    <div className="editing">
-                        <span>Editing your last message</span>
-                        <button type="button" onClick={cancelEdit}>
-                            Cancel
-                        </button>
-                    </div>
-                )}
-
-                <PendingFiles files={pending} onRemove={removePending} />
-
-                {cameraOpen && <Camera onCapture={takePhoto} onClose={() => setCameraOpen(false)} />}
-
-                {/* A card: the text on top, then a tools row (attach and camera at the start, send/stop at the end).
-                    The text comes first in the DOM too, so Tab reaches it before the buttons */}
-                <form className="composer" onSubmit={send}>
-                    <textarea
-                        value={input}
-                        dir="auto"
-                        rows={1}
-                        onChange={(e) => setInput(e.target.value)}
-                        onKeyDown={(e) => {
-                            // Enter sends, Shift+Enter adds a new line
-                            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                                e.preventDefault();
-                                e.currentTarget.form.requestSubmit();
-                            }
-                        }}
-                        placeholder="Type a message…"
-                        maxLength={2000}
-                    />
-                    <div className="composer-toolbar">
-                        <div className="composer-tools">
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                multiple
-                                accept={ACCEPT}
-                                hidden
-                                onChange={pickFiles}
-                            />
-                            <button
-                                type="button"
-                                className="composer-btn attach"
-                                aria-label="Attach files"
-                                title={`Attach files (max ${MAX_FILES})`}
-                                disabled={sending || editingMessage || pending.length >= MAX_FILES}
-                                onClick={() => fileInputRef.current?.click()}
-                            >
-                                <AttachIcon />
-                            </button>
-                            <input
-                                ref={cameraInputRef}
-                                type="file"
-                                accept="image/*"
-                                capture="environment"
-                                hidden
-                                onChange={pickFiles}
-                            />
-                            <button
-                                type="button"
-                                className="composer-btn attach"
-                                aria-label="Take a photo"
-                                title="Take a photo"
-                                disabled={sending || editingMessage || pending.length >= MAX_FILES}
-                                onClick={openCamera}
-                            >
-                                <CameraIcon />
-                            </button>
-                        </div>
-                        {sending ? (
-                            <button
-                                key="stop"
-                                type="button"
-                                className="composer-btn stop"
-                                aria-label="Stop generating"
-                                title="Stop"
-                                onClick={stop}
-                            >
-                                <StopIcon />
-                            </button>
-                        ) : (
-                            <button
-                                key="send"
-                                type="submit"
-                                className="composer-btn"
-                                aria-label="Send message"
-                                title="Send (Enter)"
-                                disabled={!canSend}
-                            >
-                                <SendIcon />
-                            </button>
-                        )}
-                    </div>
-                </form>
+                <Composer
+                    input={input}
+                    onInputChange={setInput}
+                    onSubmit={send}
+                    onStop={stop}
+                    sending={sending}
+                    canSend={canSend}
+                    editingMessage={editingMessage}
+                    onCancelEdit={cancelEdit}
+                    pending={pending}
+                    onPickFiles={pickFiles}
+                    onRemoveFile={removePending}
+                    cameraInputRef={cameraInputRef}
+                    cameraOpen={cameraOpen}
+                    onOpenCamera={openCamera}
+                    onTakePhoto={takePhoto}
+                    onCloseCamera={() => setCameraOpen(false)}
+                />
             </main>
         </div>
     );
