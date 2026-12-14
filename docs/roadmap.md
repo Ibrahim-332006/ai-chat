@@ -2,7 +2,7 @@
 
 > ده ملف ذاكرة المشروع. في أول كل جلسة اقراه، وكمّل من "إحنا فين دلوقتي".
 >
-> آخر تحديث: 2026-12-13
+> آخر تحديث: 2026-12-14
 
 ## إزاي نستخدم الملف ده
 
@@ -16,7 +16,7 @@
 - **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.6.
 - **الـ Branch:** `feat/phase-a-app-split` (متفرّع من `feat/phase-a-mode` عند `2ec1e62`).
 - **`main`:** فيه `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** A.6.4: `useAttachments` و `Composer.jsx` و `MessageList.jsx` (A.6.1 و A.6.2 و A.6.3 خلصوا).
+- **الخطوة الجاية:** A.6.5: `useChat` وتنضيف `App.jsx`، وقرار `isDarkTheme` (من A.6.1 لحد A.6.4 خلصوا).
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
@@ -120,6 +120,17 @@
     - `web/src/SidebarPanel.jsx`: الـ `<aside>` كله من غير state. الاسم اتغيّر من `Sidebar.jsx` علشان مايتلخبطش مع `sidebar.js` على Windows (الأسماء مش case-sensitive).
     - `App.jsx` نزل لـ 678 سطر (كان 874 قبل الخطوة، و 1087 في الأول).
     - الاختبار: tests الـ `web` 95/95 (و `App.test.jsx` ماتغيّرش)، والـ lint والـ build ✅، و tests الـ backend 114/114. الـ effects: 2 في `App.jsx` (`getMe` والـ scroll)، وواحد في `useConversations.js`، وواحد في `useSidebar.js`، واتنين في `useHotkeys.js`. التجربة في المتصفح حسب تأكيدك.
+
+### 2026-12-14
+
+- A.6.4: الـ composer والـ attachments وقايمة الرسايل اتنقلوا من `App.jsx`. الـ commit `55e9f27`.
+    - `web/src/useAttachments.js`: `pending`، ورفع الملفات ومسحها، والكاميرا (`cameraInputRef` و `cameraOpen` و `openCamera` و `takePhoto`). بياخد `setError` كـ parameter. `setPending` بيطلع برّه علشان `send` بيفضّي الملفات وبيرجّعها لو حصل rollback، والحتة دي هتتنقل لـ `useChat` في A.6.5.
+    - `web/src/MessageList.jsx`: الرسايل، أو اللوجو لو المحادثة فاضية. `copiedIndex` و `copyReply` بقوا local state جوّاه، والـ error بيطلع لـ App عن طريق `onError`. الـ scroll effect و `bottomRef` اتنقلوا هنا.
+    - `web/src/Composer.jsx`: شريط Editing، والملفات المختارة، ونافذة الكاميرا، والـ form. مالوش state، و `fileInputRef` بس اللي جوّاه. بيرجّع Fragment علشان الـ DOM يفضل زي ما هو جوه `<main>`.
+    - `onClick={() => onRegenerate()}` مكتوبة كده بقصد، علشان الـ click event مايتبعتش لـ `regenerate` كأنه `editedText`.
+    - أول محاولة وقفت عند parsing error (`pickFiles` متعرّفة مرتين)، لأن النسخ القديمة من دوال الملفات و `copyReply` والـ scroll effect كانت لسه في `App.jsx`. اتحلت بمسحها قبل الـ commit.
+    - `App.jsx` نزل لـ 465 سطر (كان 678 قبل الخطوة، و 1087 في الأول).
+    - الاختبار: tests الـ `web` 95/95 (و `App.test.jsx` ماتغيّرش)، والـ lint والـ build ✅، و tests الـ backend 114/114. الـ effects: واحد في `App.jsx` (`getMe`)، وواحد في `MessageList.jsx` (الـ scroll)، وواحد في `useConversations.js`، وواحد في `useSidebar.js`، واتنين في `useHotkeys.js`. المجموع 6، نفس العدد اللي قبل الخطوة. التجربة في المتصفح حسب تأكيدك.
 
 ## حاجات مفتوحة
 
