@@ -3,19 +3,19 @@ const db = require('../db');
 const attachments = require('./attachments');
 
 const insertConversation = db.prepare(
-    'INSERT INTO conversations (id, user_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)'
+    'INSERT INTO conversations (id, user_id, mode, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
 );
 const selectConversation = db.prepare(
-    'SELECT id, title, created_at, updated_at FROM conversations WHERE id = ? AND user_id = ?'
+    'SELECT id, mode, title, created_at, updated_at FROM conversations WHERE id = ? AND user_id = ?'
 );
 const selectMessages = db.prepare(
     'SELECT id, role, content, created_at FROM messages WHERE conversation_id = ? ORDER BY id'
 );
 const selectList = db.prepare(`
-    SELECT c.id, c.title, c.created_at, c.updated_at, COUNT(m.id) AS message_count
+    SELECT c.id, c.mode, c.title, c.created_at, c.updated_at, COUNT(m.id) AS message_count
     FROM conversations c
     LEFT JOIN messages m ON m.conversation_id = c.id
-    WHERE c.user_id = ?
+    WHERE c.user_id = ? AND c.mode = ?
     GROUP BY c.id
     ORDER BY c.updated_at DESC
 `);
@@ -33,16 +33,18 @@ const updateMessage = db.prepare('UPDATE messages SET content = ?, created_at = 
 const renameStmt = db.prepare('UPDATE conversations SET title = ? WHERE id = ? AND user_id = ?');
 // Every function takes the owner's id. A conversation of another user looks like it does not exist.
 
-function create(userId) {
+function create(userId, mode = 'normal') {
     const now = new Date().toISOString();
     const id = randomUUID();
-    insertConversation.run(id, userId, 'New conversation', now, now);
-    return { id, title: 'New conversation', createdAt: now, updatedAt: now, messages: [] };
+    insertConversation.run(id, userId, mode, 'New conversation', now, now);
+    return { id, mode, title: 'New conversation', createdAt: now, updatedAt: now, messages: [] };
 }
 
-function list(userId) {
-    return selectList.all(userId).map((row) => ({
+// Only the conversations of one mode: the two modes never mix (context isolation)
+function list(userId, mode = 'normal') {
+    return selectList.all(userId, mode).map((row) => ({
         id: row.id,
+        mode: row.mode,
         title: row.title,
         createdAt: row.created_at,
         updatedAt: row.updated_at,
@@ -56,6 +58,7 @@ function get(id, userId) {
 
     return {
         id: row.id,
+        mode: row.mode,
         title: row.title,
         createdAt: row.created_at,
         updatedAt: row.updated_at,

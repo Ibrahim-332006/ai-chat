@@ -2,7 +2,7 @@
 
 > ده ملف ذاكرة المشروع. في أول كل جلسة اقراه، وكمّل من "إحنا فين دلوقتي".
 >
-> آخر تحديث: 2026-12-11
+> آخر تحديث: 2026-12-15
 
 ## إزاي نستخدم الملف ده
 
@@ -13,18 +13,17 @@
 
 ## إحنا فين دلوقتي
 
-- **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.1.
-- **الـ Branch:** `feat/redesign` (متفرّع من `feat/search`).
-- **الخطوة الجاية:** تمرين A.1 (مكتوب في آخر الملف).
-- **مستنيين:**
-    - merge لـ `feat/search` في `main` (إنت، من GitHub).
-    - قرارات محمود عن محرك الـ Hacking Mode.
+- **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.6 خلصت، والجاية A.7.
+- **الـ Branch:** `feat/phase-a-app-split` (متفرّع من `feat/phase-a-mode` عند `2ec1e62`).
+- **`main`:** فيه `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
+- **الخطوة الجاية:** قرار: نفتح PR لـ `feat/phase-a-app-split` دلوقتي، ولا نكمّل A.7 (بداية TypeScript) على نفس الـ branch. A.6 خلصت كلها.
+- **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
 
 1. إنت المطوّر اللي بيكتب الكود، والـ agent هو الـ mentor والـ architect: بيشرح ويخطط ويراجع.
-2. الـ agent مايعدّلش ملفات، ومايعملش ملفات أو يمسحها، ومايثبّتش packages، ومايشغّلش أوامر غير بموافقتك الصريحة.
-3. أي تعديل كود: الـ agent يعرض الكود ويشرح مكانه ووظيفته، وإنت اللي بتضيفه.
+2. الـ agent مايعدّلش الكود، ومايثبّتش packages، ومايشغّلش أوامر بتغيّر حاجة غير بموافقتك الصريحة. الاستثناء الوحيد: `docs/roadmap.md` و `docs/adr/`، دول الـ agent بيحدّثهم بنفسه.
+3. أي تعديل كود: الـ agent يكتب الكود ويشرح مكانه ووظيفته، وإنت اللي بتحطه وتشغّل الـ tests.
 4. كل مفهوم جديد يتشرح قبل ما يتطبق، من الأساسيات للمتقدم.
 5. كل مرحلة فرعية ليها Definition of Done: tests ناجحة، وتوثيق، وأسئلة مراجعة بتجاوبها.
 6. مفيش انتقال لمرحلة جديدة قبل مراجعة اللي قبلها.
@@ -55,21 +54,113 @@
     - `1ac5021` تحديث الـ README.
     - `40c5db3` رجوع التطبيق للصفحة كلها (الكارت العايم اتشال).
 - كتابة تقرير Phase 2 (Architecture و Roadmap)، والموافقة على كل الاقتراحات.
-- عمل الملف ده.
+- عمل الملف ده (`32b19eb`).
+- merge لـ `feat/search` في `main` من GitHub بـ PR #36 (`e250957`، merge commit).
+- merge لـ `feat/redesign` في `main` بـ `--no-ff` (`ca12774`)، بعد ما الـ checks عدّت على النتيجة: root lint و format:check و 63/63 tests، و web lint و 94/94 tests و build ✅. واترفع على `origin/main`.
+- `.env.example`: `ANTHROPIC_API_KEY` و `CUSTOM_AI_API_KEY` فاضيين، يعني مفيش مفاتيح حقيقية.
+- branch جديد `feat/phase-a-engines` من `main` لبداية Phase A.
+- D-010 (محرك Hacking self-hosted) و D-011 (شغلنا الأول، ومحمود بالتوازي) اتسجلوا (`43c700f` و `5e7b3c8`).
+- A.1 اتقفل (مسار الرسالة من الـ composer للرد)، و A.2 اتكتب: `docs/adr/0001-engine-architecture.md`.
+- اتفاق جديد: الـ agent بيحدّث `docs/roadmap.md` و `docs/adr/` بنفسه، والكود إنت اللي بتحطه.
+- A.3 خطوة 1: `src/engines/errors.js` (`EngineError` و `ENGINE_ERROR_CODES`) و 4 tests (`85d77af`). الـ tests 67/67، والـ lint ✅، والـ format سليم في الـ commit (التحذير المحلي كان بسبب CRLF بس).
+- A.3 خطوة 2: `src/engines/plain-text.js` (`toPlainText` و `textFile`) و `src/engines/mock.js` (`createMockEngine`) و 3 tests (`4758b53`). الـ tests 70/70، والـ lint والـ format ✅. `src/ai.js` لسه زي ما هو لحد الخطوة 7.
+- A.3 خطوة 3: `src/engines/anthropic.js` (`createAnthropicEngine` بـ client متحقن، و `toAnthropic`، وتحويل أخطاء الـ SDK لـ `EngineError`) و 4 tests (`c9725f2`). الـ tests 74/74، والـ lint والـ format ✅.
+- A.3 خطوة 4: `src/engines/custom.js` (`createCustomEngine` بـ `fetch` متحقن، و timeout، وأكواد `EngineError`) و 6 tests، و `Response` اتضاف لـ globals في `eslint.config.js` (`9145e23`). الـ tests 80/80، والـ lint والـ format ✅.
+- A.3 خطوة 5: `src/engines/registry.js` (`createEngineRegistry` فيه `register` و `get` و `has` و `list`) و 6 tests (`2ae692d`). الـ tests 86/86، والـ lint ✅، والـ format سليم في الـ commit. و `web/eslint.config.js` اتلزق فيه كود بالغلط واترجّع بـ `git restore` قبل أي commit.
+- A.3 خطوة 6: `src/engines/index.js` (`buildEngines` و `defaultEngine`، وسلسلة الـ `if` بقت في مكان واحد)، و `src/ai.js` بقى wrapper على الـ registry بنفس الـ signature (Strangler Fig)، و 4 tests (`8722c51`). الـ tests 90/90 (والـ 63 القديمة كلها ناجحة)، والـ lint والـ format ✅.
+- A.3 خطوة 7: `pipeReply` في `src/controllers/shared.js` بتبعت الـ `text` events للمتصفح وبترجع الرد كامل عند `done` (و `null` لو المستخدم وقّف)، والـ controllers بقت تستخدم `streamEvents` بدل `streamAI`، و `askAI` فاضلة لـ `POST /messages` و `npm run chat`، و 4 tests في `test/pipe-reply.test.js` (`678542f`). الـ tests 94/94، والـ lint والـ format ✅.
+- تنظيف بعد خطوة 7: `src/ai-custom.js` اتمسح (مبقاش حد بيستخدمه، والـ custom engine بقى في `src/engines/custom.js`)، و `README.md` اتحدّث. الـ tests 94/94، والـ lint ✅.
+- A.3 خطوة 8: `src/engines/openai-compatible.js` (streaming حقيقي SSE من `/v1/chat/completions`، والرد من غير `[DONE]` بيتحسب ناقص)، و `OPENAI_COMPAT_*` في `config.js` و `.env.example` (قيم فاضية) و `README.md`، و 8 tests (`a4c86c4`). الـ tests 102/102، والـ lint والـ format ✅. لسه مستنية تجربة حقيقية على سيرفر.
+- تنظيف: `src/engines/errors.js` و `test/engine-errors.test.js` كانوا ظاهرين `M` بسبب الـ line endings بس (المحتوى زي الـ commit)، فاترجعوا من HEAD، والـ status بقى نضيف. وشجرة `src/engines/` اتضافت في `README.md`.
+- A.4: migrations runner في `src/migrations/` (`runner.js` و `001-baseline.js` و `index.js`) وجدول `schema_migrations`، وكل migration جوه transaction لوحده، و `src/db.js` فاضل فيه الـ PRAGMAs ونداء `migrate` بس، و 6 tests (`4925aea`، branch `feat/phase-a-migrations`). Backup قبلها: `data/backups/ai-chat-2026-12-12T05-10-52-before-a4.db`. التجربة الحقيقية: عدد الصفوف ماتغيّرش، و `schema_migrations` فيه `1 baseline` بس، والـ login والرسايل شغالين، و `integrity_check` ok. الـ tests 108/108، والـ lint والـ format ✅.
+
+### 2026-12-12
+
+- A.5 (D-002): migration `002-modes`. التفاصيل:
+    - بيضيف `conversations.mode` بقيمة `normal` أو `hacking`، والافتراضي `normal`، وعليه `CHECK`.
+    - بيضيف index اسمه `idx_conversations_user_mode`.
+    - بيضيف جدول `user_mode_settings`، وفيه تعليمات لكل user ولكل mode.
+    - التعليمات المحفوظة اتنسخت لـ `normal`. عمود `users.instructions` فضل موجود، بس الكود بطّل يقرا منه ويكتب فيه.
+    - `POST` و `GET /api/conversations` بياخدوا `mode`، والافتراضي `normal`. الـ `hacking` بيرجّع 403 لحد D-003 و D-004، والـ mode الغلط بيرجّع 400.
+    - التعليمات بتتقري حسب `conversation.mode`، و `/api/auth/me` شغال على `normal` زي الأول.
+    - الـ tests: 6 جداد، والقديمة بتاعة الـ migrations اتحدّثت (`[1, 2]`، والـ migration الفاشل بقى `id: 100`).
+    - الـ commit `dc9708a` على branch `feat/phase-a-mode`.
+    - Backup قبلها: `data/backups/ai-chat-2026-12-12T17-58-03.db`.
+    - التجربة الحقيقية:
+        - عدد الصفوف ماتغيّرش (45 محادثة و 232 رسالة).
+        - `schema_migrations` فيه `1` و `2`.
+        - الـ 45 محادثة بقوا `normal`.
+        - التعليمات اتنسخت بالحرف.
+        - `integrity_check` ok، ومفيش مشاكل في الـ foreign keys.
+        - الواجهة اتجرّبت: المحادثات القديمة، والتعليمات، ورسالة جديدة، و regenerate.
+    - الـ tests 114/114، والـ lint والـ format ✅.
+- Docs لـ A.5: ADR 0002، و `docs/API.md` (الـ `mode`، و `GET` و `PATCH /api/auth/me` بالـ `instructions`)، وشجرة `src/migrations/` في `README.md`.
+
+### 2026-12-13
+
+- A.6 (تقسيم `App.jsx`): الخطة اتفقنا عليها. التقسيم نقل بس، من غير تغيير في السلوك أو الشكل أو الـ CSS:
+    - الملفات في `web/src/` على طول، و commit لكل خطوة فرعية، على branch `feat/phase-a-app-split`.
+    - الخطوات: A.6.1 الـ icons، و A.6.2 `useSidebar` و `useHotkeys` و `Rail.jsx`، و A.6.3 `useConversations` و `Sidebar.jsx` و `ConversationList.jsx`، و A.6.4 `useAttachments` و `Composer.jsx` و `MessageList.jsx`، و A.6.5 `useChat` وتنضيف `App.jsx`.
+    - شبكة الأمان: `App.test.jsx` لازم يفضل ناجح من غير ما يتغيّر فيه ولا سطر.
+    - قرار نقل `isDarkTheme` لـ `theme.js` مستني لحد A.6.5.
+- A.6.1: الـ 9 SVG icons اتنقلوا من `App.jsx` لـ `web/src/Icons.jsx`. الـ commit `2dcc857`.
+    - الاختبار: tests الـ `web` 94/94، والـ lint والـ build ✅، و tests الـ backend 114/114، والشكل اتجرّب في المتصفح.
+- A.6.2: حالة الـ sidebar والـ keyboard shortcuts والـ rail اتنقلوا من `App.jsx`. الـ commit `53ed0f9`.
+    - `web/src/useSidebar.js`: `sidebarOpen` و `collapsed` و `isDesktop`، والـ `matchMedia` effect، و `toggleSidebar` و `expandAndSearch` و `openSearch` (بالـ `flushSync` زي ما هم).
+    - `web/src/useHotkeys.js`: Ctrl+K و Ctrl+/ بـ listener واحد، والـ handlers في `ref` علشان مايبقاش فيه stale closure. `IS_MAC` اتنقل هنا.
+    - `web/src/Rail.jsx`: الـ rail كـ component من غير state، كل حاجة جاياله props.
+    - الاختبار: tests الـ `web` 94/94 (و `App.test.jsx` ماتغيّرش)، والـ lint والـ build ✅، و tests الـ backend 114/114.
+    - ⚠️ الـ auto-scroll effect (`scrollIntoView` على `[messages]`) اتمسح بالغلط في `53ed0f9`، والـ tests ماكشفتهوش لأن `scrollIntoView` كان mock من غير ما حد يتأكد إنه اتنادى.
+- تصليح A.6.2: الـ scroll effect رجع في `App.jsx`، واتضاف test `scrolls to the newest message when a conversation opens`. الـ test فشل قبل التصليح ونجح بعده. الـ commit `9ec95c8`.
+    - الاختبار: tests الـ `web` 95/95، والـ lint والـ build ✅، و tests الـ backend 114/114. عدد الـ effects اتراجع: 3 في `App.jsx`، وواحد في `useSidebar.js`، واتنين في `useHotkeys.js` (واحد منهم جديد بيحدّث `handlersRef`، وده جزء من الـ latest-ref pattern)، يعني الخمسة اللي كانوا قبل A.6.2 موجودين كلهم.
+    - الدرس: في كل خطوة تقسيم، الفحص يشمل كل `useEffect` اتنقل أو فضل في مكانه.
+- A.6.3: قايمة المحادثات والـ sidebar اتنقلوا من `App.jsx`. الـ commit `cf6e61d`.
+    - `web/src/useConversations.js`: القايمة والتحميل الأول و `refreshList`، والـ pins، والفلترة والتجميع، و `renameTitle` (بيستخدمها الـ sidebar والـ History). بياخد `activeId` و `search` و `setError` كـ parameters لحد ما ييجي `useChat`.
+    - `web/src/ConversationList.jsx`: الـ groups وقايمة كل محادثة، و `editingId` و `editTitle` بقوا local state جوّاه.
+    - `web/src/SidebarPanel.jsx`: الـ `<aside>` كله من غير state. الاسم اتغيّر من `Sidebar.jsx` علشان مايتلخبطش مع `sidebar.js` على Windows (الأسماء مش case-sensitive).
+    - `App.jsx` نزل لـ 678 سطر (كان 874 قبل الخطوة، و 1087 في الأول).
+    - الاختبار: tests الـ `web` 95/95 (و `App.test.jsx` ماتغيّرش)، والـ lint والـ build ✅، و tests الـ backend 114/114. الـ effects: 2 في `App.jsx` (`getMe` والـ scroll)، وواحد في `useConversations.js`، وواحد في `useSidebar.js`، واتنين في `useHotkeys.js`. التجربة في المتصفح حسب تأكيدك.
+
+### 2026-12-14
+
+- A.6.4: الـ composer والـ attachments وقايمة الرسايل اتنقلوا من `App.jsx`. الـ commit `55e9f27`.
+    - `web/src/useAttachments.js`: `pending`، ورفع الملفات ومسحها، والكاميرا (`cameraInputRef` و `cameraOpen` و `openCamera` و `takePhoto`). بياخد `setError` كـ parameter. `setPending` بيطلع برّه علشان `send` بيفضّي الملفات وبيرجّعها لو حصل rollback، والحتة دي هتتنقل لـ `useChat` في A.6.5.
+    - `web/src/MessageList.jsx`: الرسايل، أو اللوجو لو المحادثة فاضية. `copiedIndex` و `copyReply` بقوا local state جوّاه، والـ error بيطلع لـ App عن طريق `onError`. الـ scroll effect و `bottomRef` اتنقلوا هنا.
+    - `web/src/Composer.jsx`: شريط Editing، والملفات المختارة، ونافذة الكاميرا، والـ form. مالوش state، و `fileInputRef` بس اللي جوّاه. بيرجّع Fragment علشان الـ DOM يفضل زي ما هو جوه `<main>`.
+    - `onClick={() => onRegenerate()}` مكتوبة كده بقصد، علشان الـ click event مايتبعتش لـ `regenerate` كأنه `editedText`.
+    - أول محاولة وقفت عند parsing error (`pickFiles` متعرّفة مرتين)، لأن النسخ القديمة من دوال الملفات و `copyReply` والـ scroll effect كانت لسه في `App.jsx`. اتحلت بمسحها قبل الـ commit.
+    - `App.jsx` نزل لـ 465 سطر (كان 678 قبل الخطوة، و 1087 في الأول).
+    - الاختبار: tests الـ `web` 95/95 (و `App.test.jsx` ماتغيّرش)، والـ lint والـ build ✅، و tests الـ backend 114/114. الـ effects: واحد في `App.jsx` (`getMe`)، وواحد في `MessageList.jsx` (الـ scroll)، وواحد في `useConversations.js`، وواحد في `useSidebar.js`، واتنين في `useHotkeys.js`. المجموع 6، نفس العدد اللي قبل الخطوة. التجربة في المتصفح حسب تأكيدك.
+
+### 2026-12-15
+
+- A.6.5 (الجزء 1): `isDarkTheme` بقت `export` من `theme.js`، والنسخة اللي كانت في `Auth.jsx` اتشالت. اتضافوا 3 tests ليها في `theme.test.js`. الـ commit `635a2dd`.
+    - الاختبار: tests الـ `web` 98/98، والـ lint والـ build ✅، و tests الـ backend 114/114.
+- A.6.5 (الجزء 2): المحادثة المفتوحة والإرسال اتنقلوا لـ `web/src/useChat.js`. الـ commit `50f981b`.
+    - `useChat`: `messages` و `input` و `sending` و `editingMessage` و `abortRef`، و `canRegenerate` و `canSend`، و `send` و `stop` و `regenerate` و `startEdit` و `cancelEdit`. الجديد حاجتين: `loadConversation` (بتفتح محادثة من غير ما تقفل الـ sidebar)، و `resetChat` (الـ 4 سطور اللي كانت متكررة 3 مرات).
+    - `activeId` فضل في `App`، لأن `useConversations` محتاجه و `useChat` محتاج `refreshList`. لو اتنقل جوه `useChat` كان كل hook هيستنى التاني.
+    - `setSidebarOpen` فضل برّه `useChat`: `openConversation` و `newConversation` في App بيقفلوا الـ sidebar وبعدين بينادوا الـ hook.
+    - `App.jsx` اتكتب من جديد كله بدل المسح سطر بسطر (درس A.6.4)، والـ JSX فضل زي ما هو بالحرف.
+    - `App.jsx` نزل لـ 303 سطر (كان 465 قبل الخطوة)، و `useChat.js` 196 سطر.
+    - الاختبار: tests الـ `web` 98/98 (و `App.test.jsx` و `Auth.test.jsx` ماتغيّروش)، والـ lint والـ build ✅، و tests الـ backend 114/114. مفيش بواقي في `App.jsx`، و `function isDarkTheme` موجودة في `theme.js` بس. الـ effects: واحد في `App.jsx`، وواحد في `MessageList.jsx`، وواحد في `useConversations.js`، وواحد في `useSidebar.js`، واتنين في `useHotkeys.js`، وصفر في `useChat.js`. المجموع 6 زي ما كان. التجربة في المتصفح حسب تأكيدك.
+- ✅ A.6 خلصت: `App.jsx` نزل من 1087 سطر لـ 303، والسلوك ماتغيّرش. الـ commits: `2dcc857` و `53ed0f9` و `9ec95c8` و `cf6e61d` و `55e9f27` و `635a2dd` و `50f981b`.
 
 ## حاجات مفتوحة
 
-- [ ] merge لـ `feat/search` في `main` من GitHub (هو الأول).
-- [ ] بعدها: PR لـ `feat/redesign` على `main`.
-- [ ] تتأكد إن `CUSTOM_AI_API_KEY` في `.env.example` فاضي أو placeholder.
+- [x] merge لـ `feat/search` في `main` (PR #36).
+- [x] merge لـ `feat/redesign` في `main` (`ca12774`).
+- [x] `CUSTOM_AI_API_KEY` في `.env.example` فاضي.
+- [ ] تقرر تسيب `feat/search` و `feat/redesign` و `feat/terminal-chat` (الأخير اتمسح من GitHub) ولا تمسحهم. القرار ده بتاعك إنت.
 - [ ] تقرر `CLAUDE.md` يفضل في الـ repo ولا لأ.
-- [ ] محمود: المحرك self-hosted ولا API مستضاف؟ وإيه الـ GPU المتاحة؟
+- [x] محمود: المحرك self-hosted (D-010).
+- [ ] (مؤجّل، شغل محمود) إيه الـ GPU المتاحة؟ مش بيوقف شغلنا (D-011).
 - [ ] Hacking Mode لمين في الأول: إنت وفريقك بس، ولا أي حد يسجّل؟
+- [ ] فتح PR لـ branches الـ Phase A في `main` (آخرهم `feat/phase-a-mode`).
 
 ## القرارات (هتتحول لـ ADRs)
 
 - **D-001 Modular Monolith + Engine Adapters:** backend واحد مقسوم لـ `core/` و `normal/` و `sec/` و `engines/` بحدود صارمة. الاستثناء: محرك الـ Hacking والـ Tool Runner على جهاز محمود، ومعزولين فيزيائيًا.
-- **D-002 الـ mode بيتحدد من الـ DB:** من الـ conversation أو الـ engagement المتخزن، مش من الـ request.
+- **D-002 الـ mode بيتحدد من الـ DB:** من الـ conversation أو الـ engagement المتخزن، مش من الـ request. اتنفّذ في A.5 (`dc9708a`)، والتفاصيل في `docs/adr/0002-conversation-mode.md`.
 - **D-003 Step-up auth:** دخول Hacking Mode محتاج TOTP أو WebAuthn وصلاحية (role)، و session أقصر.
 - **D-004 التصريح جوه النظام:** Scope enforcement، و Plan / Approve / Execute، و audit log. الموديل مش هو اللي بيقرر الصلاحية.
 - **D-005 تأثيرات الانتقال:** Canvas 2D للـ binary rain، و CSS للـ glitch والألوان، و WebGL اختياري بعدين، و crossfade مع `prefers-reduced-motion`.
@@ -77,6 +168,8 @@
 - **D-007 الـ DB:** PostgreSQL في الـ production، و SQLite في الـ dev، وأداة migrations حقيقية.
 - **D-008 الاتصال:** SSE للـ chat، و WebSocket مع xterm.js للـ terminal.
 - **D-009 طريقة الشغل:** إنت بتكتب الكود، والـ agent بيوجّه ويراجع.
+- **D-010 محرك الـ Hacking Mode self-hosted:** الموديل بيشتغل على جهاز محمود (vLLM أو Ollama) بـ API متوافق مع OpenAI، ويتربط عن طريق `SecEngineAdapter`. بيانات الـ engagements مابتخرجش لأي مزوّد خارجي. (اتقرر 2026-12-11)
+- **D-011 شغلنا الأول، ومحمود بالتوازي:** نكمّل كل اللي مش محتاج جهاز محمود. محرك الـ Hacking هيشتغل على `mock` engine ورا نفس الـ `SecEngineAdapter` لحد ما محمود يجهز، وساعتها التغيير يبقى config بس. (اتقرر 2026-12-11)
 
 ## الرؤية
 
@@ -164,12 +257,12 @@ AxI API (Node)
 
 ### Phase A: Architecture و Foundations (الأسابيع 1–5)
 
-- [ ] A.1 تمرين: مسار رسالة واحدة من الـ composer للرد (قراءة بس).
-- [ ] A.2 أول ADR: `docs/adr/0001-engine-architecture.md`.
-- [ ] A.3 Engine interface و `EngineRegistry` بدل الـ provider الحالي، مع tests.
-- [ ] A.4 أداة migrations بدل الـ `ALTER` اليدوي في `db.js` (مع backup).
-- [ ] A.5 فصل الـ mode في الـ DB.
-- [ ] A.6 تقسيم `App.jsx` لـ components و hooks.
+- [x] A.1 تمرين: مسار رسالة واحدة من الـ composer للرد (قراءة بس).
+- [x] A.2 أول ADR: `docs/adr/0001-engine-architecture.md`.
+- [x] A.3 Engine interface و `EngineRegistry` بدل الـ provider الحالي، مع tests.
+- [x] A.4 أداة migrations بدل الـ `ALTER` اليدوي في `db.js` (مع backup).
+- [x] A.5 فصل الـ mode في الـ DB.
+- [x] A.6 تقسيم `App.jsx` لـ components و hooks.
 - [ ] A.7 بداية TypeScript على ملفات صغيرة.
 - [ ] A.8 تقييم الـ backend framework الحالي مقارنة بـ Fastify (ADR).
 
@@ -201,7 +294,7 @@ AxI API (Node)
 
 - [ ] D.1 الواجهة المستقلة.
 - [ ] D.2 Engagements و Scope والتصريح و step-up auth.
-- [ ] D.3 ربط محرك محمود (`SecEngineAdapter`).
+- [ ] D.3 `SecEngineAdapter` على mock engine دلوقتي، ومحرك محمود لما يجهز (config بس).
 - [ ] D.4 Tool Runner في sandbox.
 - [ ] D.5 الـ Terminal (WebSocket و xterm.js).
 - [ ] D.6 Findings والتقرير.
@@ -264,9 +357,9 @@ AxI API (Node)
 - حوالي 10 آلاف: API instances ورا load balancer، و Postgres managed، و Redis، و object storage، و CDN.
 - أكتر: `sec/` service منفصل، و autoscaling للمحركات، و workers للأدوات، و quotas، و tracing.
 
-## الخطوة الجاية: تمرين A.1
+## تمرين A.1 (اتقفل، للمراجعة)
 
-1. اقرا `src/ai.js` و `src/ai-custom.js`، والـ controller بتاع الـ messages stream.
+1. اقرا `src/ai.js` و `src/ai-custom.js` (اتمسح بعد A.3 خطوة 7، وتقدر تشوفه بـ `git show 99006ab:src/ai-custom.js`)، والـ controller بتاع الـ messages stream.
 2. ارسم مسار رسالة واحدة: من Enter في الـ composer لحد أول كلمة من الرد على الشاشة. اكتب كل ملف وكل function.
 3. جاوب: لو عايز تضيف محرك تالت، هتعدّل كام ملف؟
 

@@ -471,4 +471,27 @@ describe('App', () => {
         expect(deleteMock).toHaveBeenNthCalledWith(1, 'a')
         expect(deleteMock).toHaveBeenNthCalledWith(2, 'b')
     })
+
+    it('scrolls to the newest message when a conversation opens', async () => {
+        vi.spyOn(api, 'listConversations').mockResolvedValue([
+            { id: 'a', title: 'Trip to Cairo', createdAt: '', updatedAt: '', messageCount: 2 },
+        ])
+        vi.spyOn(api, 'getConversation').mockResolvedValue({
+            id: 'a',
+            title: 'Trip to Cairo',
+            messages: [
+                { role: 'user', content: 'Hi' },
+                { role: 'assistant', content: 'Hello!' },
+            ],
+        })
+        const user = userEvent.setup()
+        render(<App onLogout={vi.fn()} />)
+        await screen.findByText('Trip to Cairo')
+        Element.prototype.scrollIntoView.mockClear()
+
+        await user.click(screen.getByRole('button', { name: 'Trip to Cairo' }))
+
+        await screen.findByText('Hello!')
+        expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+    })
 })

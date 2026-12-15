@@ -28,3 +28,10 @@ export function setTheme(theme) {
   }
   applyTheme(value)
 }
+
+// "system" has no fixed answer, so ask the OS what it is showing right now
+export function isDarkTheme(theme) {
+  if (theme === 'dark') return true
+  if (theme === 'light') return false
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
+}

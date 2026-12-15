@@ -1,9 +1,9 @@
-const { askAI, streamAI } = require('../ai');
+const { askAI, streamEvents } = require('../ai');
 const { HttpError } = require('../middleware/errors');
 const store = require('../store/conversations');
 const users = require('../store/users');
 const attachments = require('../store/attachments');
-const { parseMessage, parseSend, openSse } = require('./shared');
+const { parseMessage, parseSend, openSse, pipeReply, parseMode } = require('./shared');
 
 const MAX_HISTORY = 20; // last N messages sent to the model
 
@@ -43,11 +43,13 @@ function buildContext(conversation, userId, message, files = []) {
 }
 
 function createConversation(req, res) {
-    res.status(201).json(store.create(req.user.id));
+    const mode = parseMode(req.body?.mode);
+    res.status(201).json(store.create(req.user.id, mode));
 }
 
 function listConversations(req, res) {
-    res.json({ conversations: store.list(req.user.id) });
+    const mode = parseMode(req.query.mode);
+    res.json({ conversations: store.list(req.user.id, mode) });
 }
 
 function getConversation(req, res) {
@@ -75,7 +77,7 @@ async function postMessage(req, res) {
     const conversation = findOr404(req.params.id, req.user.id);
     const { message, attachmentIds } = parseSend(req.body);
     const files = findFilesOr400(attachmentIds, req.user.id);
-    const instructions = users.getInstructions(req.user.id);
+    const instructions = users.getInstructions(req.user.id, conversation.mode);
 
     const context = buildContext(conversation, req.user.id, message, files);
     const reply = await askAI(context, { instructions });
@@ -89,17 +91,13 @@ async function postMessageStream(req, res) {
     const { message, attachmentIds } = parseSend(req.body);
     const files = findFilesOr400(attachmentIds, req.user.id);
     const context = buildContext(conversation, req.user.id, message, files);
-    const instructions = users.getInstructions(req.user.id);
+    const instructions = users.getInstructions(req.user.id, conversation.mode);
     const sse = openSse(res);
 
     try {
-        let full = '';
-        for await (const text of streamAI(context, sse.signal, { instructions })) {
-            full += text;
-            sse.send('text', { text });
-        }
+        const full = await pipeReply(sse, streamEvents(context, sse.signal, { instructions }));
         // The client stopped the reply: save nothing
-        if (sse.signal.aborted) return;
+        if (full === null || sse.signal.aborted) return;
         // Save only if the reply completed (nothing is saved on error or disconnect)
         store.addExchange(conversation.id, req.user.id, message, full, files);
         sse.send('done', {});
@@ -130,17 +128,13 @@ async function regenerateStream(req, res) {
         message,
         files
     );
-    const instructions = users.getInstructions(req.user.id);
+    const instructions = users.getInstructions(req.user.id, conversation.mode);
     const sse = openSse(res);
 
     try {
-        let full = '';
-        for await (const text of streamAI(context, sse.signal, { instructions })) {
-            full += text;
-            sse.send('text', { text });
-        }
+        const full = await pipeReply(sse, streamEvents(context, sse.signal, { instructions }));
         // The client stopped the reply: keep the old exchange
-        if (sse.signal.aborted) return;
+        if (full === null || sse.signal.aborted) return;
         store.replaceLastExchange(conversation.id, req.user.id, message, full);
         sse.send('done', {});
     } catch (err) {

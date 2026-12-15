@@ -101,8 +101,26 @@ Needs a token. Invalidates it. Response `204` (no body).
 Needs a token. Response `200`:
 
 ```json
-{ "user": { "id": "2dbc6940-682f-4154-9f1f-1138945a1722", "email": "me@example.com" } }
+{
+    "user": {
+        "id": "2dbc6940-682f-4154-9f1f-1138945a1722",
+        "email": "me@example.com",
+        "instructions": "Answer briefly."
+    }
+}
 ```
+
+`instructions` are your own instructions for the AI in normal mode (`""` when none are saved).
+
+### `PATCH /api/auth/me`
+
+Needs a token. Saves your instructions for normal mode:
+
+```json
+{ "instructions": "Answer briefly." }
+```
+
+The value is trimmed, and an empty string clears it. Response `200`: the same shape as `GET /api/auth/me`. `400` if `instructions` is not a string or is longer than 1000 characters.
 
 ## Conversations
 
@@ -113,6 +131,7 @@ A conversation has this shape:
 ```json
 {
     "id": "dfade82c-271e-4b63-8d14-fd438b792ea8",
+    "mode": "normal",
     "title": "hello",
     "createdAt": "2026-12-04T19:32:59.269Z",
     "updatedAt": "2026-12-04T19:36:21.277Z",
@@ -143,21 +162,28 @@ A conversation has this shape:
 
 Each message has an `attachments` list (file details without the data; download a file with `GET /api/attachments/:id`).
 
-The title is set from the first 40 characters of the first user message, or from the name of its first file when it has no text. A new conversation is titled `New conversation` until its first message. The web app creates a conversation only when the first message is sent, and hides conversations that have no messages (`messageCount: 0`).
+The title is set from the first 40 characters of the first user message, or from the name of its first file when it has no text. A new conversation is titled `New conversation` until its first message. The web app creates a conversation only when the first message is sent, and hides conversations that have no messages (`messageCount: 0`). Each conversation has a `mode` (`normal` or `hacking`), set when it is created; it never changes. Hacking mode is not enabled yet.
 
 ### `POST /api/conversations`
 
-Creates an empty conversation. No body. Response `201`: the conversation object (with `"messages": []`).
+Creates an empty conversation. The body is optional:
+
+```json
+{ "mode": "normal" }
+```
+
+`mode` defaults to `normal`. Response `201`: the conversation object (with `"messages": []`). `400` if `mode` is not `normal` or `hacking`. `403 hacking mode is not enabled yet` for `hacking`.
 
 ### `GET /api/conversations`
 
-Lists your conversations, most recently updated first. Response `200`:
+Lists your conversations of one mode, most recently updated first. Query: `?mode=normal` (the default). `400` and `403` the same as `POST`. Response `200`:
 
 ```json
 {
     "conversations": [
         {
             "id": "dfade82c-271e-4b63-8d14-fd438b792ea8",
+            "mode": "normal",
             "title": "hello",
             "createdAt": "2026-12-04T19:32:59.269Z",
             "updatedAt": "2026-12-04T19:36:21.277Z",

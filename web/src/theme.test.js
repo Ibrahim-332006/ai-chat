@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { getTheme, setTheme } from './theme'
+import { getTheme, isDarkTheme, setTheme } from './theme'
 
 afterEach(() => {
     localStorage.clear()
@@ -29,5 +29,32 @@ describe('theme', () => {
     it('ignores an unknown saved value', () => {
         localStorage.setItem('ibo-theme', 'neon')
         expect(getTheme()).toBe('system')
+    })
+})
+
+describe('isDarkTheme', () => {
+    it('dark and light are fixed', () => {
+        expect(isDarkTheme('dark')).toBe(true)
+        expect(isDarkTheme('light')).toBe(false)
+    })
+
+    it('system is light when the browser cannot tell', () => {
+        const original = window.matchMedia
+        window.matchMedia = undefined
+        try {
+            expect(isDarkTheme('system')).toBe(false)
+        } finally {
+            window.matchMedia = original
+        }
+    })
+
+    it('system follows what the OS is showing', () => {
+        const original = window.matchMedia
+        window.matchMedia = (query) => ({ matches: query === '(prefers-color-scheme: dark)' })
+        try {
+            expect(isDarkTheme('system')).toBe(true)
+        } finally {
+            window.matchMedia = original
+        }
     })
 })

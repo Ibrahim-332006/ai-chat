@@ -8,8 +8,14 @@ const insertUser = db.prepare(
     'INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)'
 );
 const selectByEmail = db.prepare('SELECT id, email, password_hash FROM users WHERE email = ?');
-const selectInstructions = db.prepare('SELECT instructions FROM users WHERE id = ?');
-const updateInstructions = db.prepare('UPDATE users SET instructions = ? WHERE id = ?');
+const selectInstructions = db.prepare(
+    'SELECT instructions FROM user_mode_settings WHERE user_id = ? AND mode = ?'
+);
+const upsertInstructions = db.prepare(`
+    INSERT INTO user_mode_settings (user_id, mode, instructions, updated_at) VALUES (?, ?, ?, ?)
+    ON CONFLICT (user_id, mode) DO UPDATE
+        SET instructions = excluded.instructions, updated_at = excluded.updated_at
+`);
 const insertSession = db.prepare(
     'INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)'
 );
@@ -37,12 +43,13 @@ function findByEmail(email) {
     return selectByEmail.get(email) ?? null;
 }
 
-function getInstructions(userId) {
-    return selectInstructions.get(userId)?.instructions ?? '';
+// Each mode has its own instructions (normal by default)
+function getInstructions(userId, mode = 'normal') {
+    return selectInstructions.get(userId, mode)?.instructions ?? '';
 }
 
-function setInstructions(userId, instructions) {
-    updateInstructions.run(instructions, userId);
+function setInstructions(userId, instructions, mode = 'normal') {
+    upsertInstructions.run(userId, mode, instructions, new Date().toISOString());
 }
 
 // Returns the raw token (the database only keeps its hash)
