@@ -16,7 +16,7 @@
 - **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.7.
 - **الـ Branch:** `feat/phase-a-typescript` (متفرّع من `main` عند `72f2a27`).
 - **`main`:** فيه Phase A من A.1 لحد A.6 (PR #37، `72f2a27`)، و `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** A.7.3: تحويل `theme.js` و `prefs.js` لـ TypeScript (A.7.1 و A.7.2 خلصوا).
+- **الخطوة الجاية:** A.7.4: تحويل `files.js` و `sidebar.js` لـ TypeScript (من A.7.1 لحد A.7.3 خلصوا).
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
@@ -166,6 +166,12 @@
     - تعديلين في الكود من غير ما السلوك يتغيّر: `today - day` بقت `today.getTime() - day.getTime()` (TypeScript بيرفض طرح تواريخ، `TS2362`)، و `groups.get(...)!` لأن كل الـ labels موجودة في الـ Map من الأول.
     - `groups.test.js` ماتغيّرش، والـ imports الـ 3 (`groups.test.js` و `History.jsx` و `useConversations.js`) لقوا `groups.ts` لوحدهم.
     - الاختبار: الـ lint والـ typecheck (exit 0) والـ build ✅، و tests الـ `web` 98/98، و tests الـ backend 114/114. الـ CI على `f1408f9`: `lint-test` و `web` ✅. اختبار `'Oldest'` والتجربة في المتصفح حسب تأكيدك.
+- A.7.3: `theme.js` و `prefs.js` بقوا TypeScript بـ `git mv`. الـ commit `dc7a7d4`.
+    - `theme.ts`: `THEMES` بقت `as const`، و type اسمه `Theme`، و type guard اسمه `isTheme` (`value is Theme`) بدل `THEMES.includes(saved)`. `getTheme` بترجّع `Theme`، و `setTheme` بتاخد `string` لأن اللي بينادوها لسه `.jsx`. الـ `?.` على `matchMedia` فضلت علشان الـ test والـ browsers القديمة.
+    - `prefs.ts`: `FontSize` و `Density`، و `PrefValues` مع `keyof` علشان أسماء الـ prefs، و mapped type `[K in PrefName]` بيربط كل pref بالـ type بتاعه، و `getPref<K>` بترجّع الـ type المناسب للاسم، و type guard عام اسمه `isOption`.
+    - مفيش `any` ولا `@ts-ignore`، و `theme.test.js` و `prefs.test.js` ماتغيّروش.
+    - ⚠️ `theme.js` اتسجّل rename (`R056`)، أما `prefs.js` فاتسجّل `D` و `A`، لأن التشابه 43% وده أقل من الحد الافتراضي بتاع git (50%). git مابيخزّنش الـ renames، هو بيستنتجها، يعني الـ history ماضاعش: `git log --follow -M30% -- web/src/prefs.ts` بيوصل لـ `2da122b`، و `git log -- web/src/prefs.js` شغال. الدرس: لو الملف هيتكتب من جديد بنسبة كبيرة، نعمل commit للـ rename لوحده الأول، وبعده commit للتعديل.
+    - الاختبار: الـ lint والـ typecheck (exit 0) والـ build ✅، و tests الـ `web` 98/98، و tests الـ backend 114/114. الـ CI على `dc7a7d4`: `lint-test` و `web` ✅. اختبار `'normal'` والتجربة في المتصفح حسب تأكيدك.
 
 ## حاجات مفتوحة
 
