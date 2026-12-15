@@ -2,7 +2,7 @@
 
 > ده ملف ذاكرة المشروع. في أول كل جلسة اقراه، وكمّل من "إحنا فين دلوقتي".
 >
-> آخر تحديث: 2026-12-14
+> آخر تحديث: 2026-12-15
 
 ## إزاي نستخدم الملف ده
 
@@ -13,10 +13,10 @@
 
 ## إحنا فين دلوقتي
 
-- **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.6.
+- **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.6 خلصت، والجاية A.7.
 - **الـ Branch:** `feat/phase-a-app-split` (متفرّع من `feat/phase-a-mode` عند `2ec1e62`).
 - **`main`:** فيه `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** A.6.5: `useChat` وتنضيف `App.jsx`، وقرار `isDarkTheme` (من A.6.1 لحد A.6.4 خلصوا).
+- **الخطوة الجاية:** قرار: نفتح PR لـ `feat/phase-a-app-split` دلوقتي، ولا نكمّل A.7 (بداية TypeScript) على نفس الـ branch. A.6 خلصت كلها.
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
@@ -131,6 +131,19 @@
     - أول محاولة وقفت عند parsing error (`pickFiles` متعرّفة مرتين)، لأن النسخ القديمة من دوال الملفات و `copyReply` والـ scroll effect كانت لسه في `App.jsx`. اتحلت بمسحها قبل الـ commit.
     - `App.jsx` نزل لـ 465 سطر (كان 678 قبل الخطوة، و 1087 في الأول).
     - الاختبار: tests الـ `web` 95/95 (و `App.test.jsx` ماتغيّرش)، والـ lint والـ build ✅، و tests الـ backend 114/114. الـ effects: واحد في `App.jsx` (`getMe`)، وواحد في `MessageList.jsx` (الـ scroll)، وواحد في `useConversations.js`، وواحد في `useSidebar.js`، واتنين في `useHotkeys.js`. المجموع 6، نفس العدد اللي قبل الخطوة. التجربة في المتصفح حسب تأكيدك.
+
+### 2026-12-15
+
+- A.6.5 (الجزء 1): `isDarkTheme` بقت `export` من `theme.js`، والنسخة اللي كانت في `Auth.jsx` اتشالت. اتضافوا 3 tests ليها في `theme.test.js`. الـ commit `635a2dd`.
+    - الاختبار: tests الـ `web` 98/98، والـ lint والـ build ✅، و tests الـ backend 114/114.
+- A.6.5 (الجزء 2): المحادثة المفتوحة والإرسال اتنقلوا لـ `web/src/useChat.js`. الـ commit `50f981b`.
+    - `useChat`: `messages` و `input` و `sending` و `editingMessage` و `abortRef`، و `canRegenerate` و `canSend`، و `send` و `stop` و `regenerate` و `startEdit` و `cancelEdit`. الجديد حاجتين: `loadConversation` (بتفتح محادثة من غير ما تقفل الـ sidebar)، و `resetChat` (الـ 4 سطور اللي كانت متكررة 3 مرات).
+    - `activeId` فضل في `App`، لأن `useConversations` محتاجه و `useChat` محتاج `refreshList`. لو اتنقل جوه `useChat` كان كل hook هيستنى التاني.
+    - `setSidebarOpen` فضل برّه `useChat`: `openConversation` و `newConversation` في App بيقفلوا الـ sidebar وبعدين بينادوا الـ hook.
+    - `App.jsx` اتكتب من جديد كله بدل المسح سطر بسطر (درس A.6.4)، والـ JSX فضل زي ما هو بالحرف.
+    - `App.jsx` نزل لـ 303 سطر (كان 465 قبل الخطوة)، و `useChat.js` 196 سطر.
+    - الاختبار: tests الـ `web` 98/98 (و `App.test.jsx` و `Auth.test.jsx` ماتغيّروش)، والـ lint والـ build ✅، و tests الـ backend 114/114. مفيش بواقي في `App.jsx`، و `function isDarkTheme` موجودة في `theme.js` بس. الـ effects: واحد في `App.jsx`، وواحد في `MessageList.jsx`، وواحد في `useConversations.js`، وواحد في `useSidebar.js`، واتنين في `useHotkeys.js`، وصفر في `useChat.js`. المجموع 6 زي ما كان. التجربة في المتصفح حسب تأكيدك.
+- ✅ A.6 خلصت: `App.jsx` نزل من 1087 سطر لـ 303، والسلوك ماتغيّرش. الـ commits: `2dcc857` و `53ed0f9` و `9ec95c8` و `cf6e61d` و `55e9f27` و `635a2dd` و `50f981b`.
 
 ## حاجات مفتوحة
 
@@ -249,7 +262,7 @@ AxI API (Node)
 - [x] A.3 Engine interface و `EngineRegistry` بدل الـ provider الحالي، مع tests.
 - [x] A.4 أداة migrations بدل الـ `ALTER` اليدوي في `db.js` (مع backup).
 - [x] A.5 فصل الـ mode في الـ DB.
-- [ ] A.6 تقسيم `App.jsx` لـ components و hooks.
+- [x] A.6 تقسيم `App.jsx` لـ components و hooks.
 - [ ] A.7 بداية TypeScript على ملفات صغيرة.
 - [ ] A.8 تقييم الـ backend framework الحالي مقارنة بـ Fastify (ADR).
 
