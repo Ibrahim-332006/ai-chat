@@ -13,10 +13,10 @@
 
 ## إحنا فين دلوقتي
 
-- **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.6 خلصت، والجاية A.7.
-- **الـ Branch:** `feat/phase-a-app-split` (متفرّع من `feat/phase-a-mode` عند `2ec1e62`).
-- **`main`:** فيه `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** قرار: نفتح PR لـ `feat/phase-a-app-split` دلوقتي، ولا نكمّل A.7 (بداية TypeScript) على نفس الـ branch. A.6 خلصت كلها.
+- **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.7.
+- **الـ Branch:** `feat/phase-a-typescript` (متفرّع من `main` عند `72f2a27`).
+- **`main`:** فيه Phase A من A.1 لحد A.6 (PR #37، `72f2a27`)، و `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
+- **الخطوة الجاية:** A.7: بداية TypeScript على ملفات صغيرة. الخطة لسه بتتجهز، ومفيش كود قبل الموافقة عليها.
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
@@ -144,6 +144,11 @@
     - `App.jsx` نزل لـ 303 سطر (كان 465 قبل الخطوة)، و `useChat.js` 196 سطر.
     - الاختبار: tests الـ `web` 98/98 (و `App.test.jsx` و `Auth.test.jsx` ماتغيّروش)، والـ lint والـ build ✅، و tests الـ backend 114/114. مفيش بواقي في `App.jsx`، و `function isDarkTheme` موجودة في `theme.js` بس. الـ effects: واحد في `App.jsx`، وواحد في `MessageList.jsx`، وواحد في `useConversations.js`، وواحد في `useSidebar.js`، واتنين في `useHotkeys.js`، وصفر في `useChat.js`. المجموع 6 زي ما كان. التجربة في المتصفح حسب تأكيدك.
 - ✅ A.6 خلصت: `App.jsx` نزل من 1087 سطر لـ 303، والسلوك ماتغيّرش. الـ commits: `2dcc857` و `53ed0f9` و `9ec95c8` و `cf6e61d` و `55e9f27` و `635a2dd` و `50f981b`.
+- Merge لـ Phase A (من A.1 لحد A.6) في `main`: PR #37 من `feat/phase-a-app-split`، والـ merge commit `72f2a27` (نوعه merge commit، علشان الـ hashes المكتوبة في الملف ده والـ ADRs تفضل صح).
+    - قبل الـ PR: مفيش `.env` في git غير `.env.example`، ومفيش ملفات `.db` أو backups. السطرين اللي شكلهم secrets طلعوا قيم test وهمية، ومش موجودين في `.env`.
+    - الـ CI: `lint-test` و `web` ✅ على `040cf9d` وعلى `72f2a27`.
+    - الـ branches كلها فضلت على GitHub، ومفيش حاجة اتمسحت.
+- A.7: branch جديد `feat/phase-a-typescript` من `main` عند `72f2a27`.
 
 ## حاجات مفتوحة
 
