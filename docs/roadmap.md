@@ -16,7 +16,7 @@
 - **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.7.
 - **الـ Branch:** `feat/phase-a-typescript` (متفرّع من `main` عند `72f2a27`).
 - **`main`:** فيه Phase A من A.1 لحد A.6 (PR #37، `72f2a27`)، و `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** A.7: بداية TypeScript على ملفات صغيرة. الخطة لسه بتتجهز، ومفيش كود قبل الموافقة عليها.
+- **الخطوة الجاية:** A.7.2: تحويل `web/src/groups.js` لـ `groups.ts` (A.7.1 خلصت).
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
@@ -149,6 +149,17 @@
     - الـ CI: `lint-test` و `web` ✅ على `040cf9d` وعلى `72f2a27`.
     - الـ branches كلها فضلت على GitHub، ومفيش حاجة اتمسحت.
 - A.7: branch جديد `feat/phase-a-typescript` من `main` عند `72f2a27`.
+- A.7 (الخطة): نبدأ بالـ `web` بس، والـ backend يفضل JS لحد ما ييجي قرار لوحده (CommonJS و `node --test` والفرق بين Node 22 في الـ CI و 26 على الجهاز).
+    - الخطوات: A.7.1 الإعداد، و A.7.2 `groups.ts`، و A.7.3 `theme.ts` و `prefs.ts`، و A.7.4 `files.ts` و `sidebar.ts`، و A.7.5 ADR 0003.
+    - التحويل بـ `git mv` علشان الـ history يفضل مع الملف، والـ tests تفضل `.js` في الأول.
+- A.7.1: إعداد TypeScript في `web/` من غير ما يتحوّل ولا ملف. الـ commit `0f81a20`.
+    - اتثبّت (بموافقتك) `typescript` `~6.0.3` و `typescript-eslint` `^8.76.0` كـ devDependencies في `web/` بس، و `0 vulnerabilities`. اخترنا 6.0.3 مش 7.0.2 لأن `typescript-eslint` بيدعم لحد `<6.1.0`.
+    - `web/tsconfig.json`: `strict` و `noEmit` و `moduleResolution: bundler` و `verbatimModuleSyntax` و `erasableSyntaxOnly`، ومن غير `allowJs`، يعني الفحص على `.ts` بس.
+    - `web/src/vite-env.d.ts`: الـ types بتاعة Vite، وكمان بيمنع `TS18003` لحد ما أول ملف يتحوّل.
+    - script `typecheck` (`tsc --noEmit`)، وخطوة جديدة في الـ CI بعد الـ lint. ودي مهمة لأن Vite بيشيل الـ types ومابيفحصهاش.
+    - `web/eslint.config.js`: block جديد لـ `.ts` و `.tsx` بـ `tseslint.configs.recommended`، والـ block بتاع `.js` و `.jsx` ماتغيّرش.
+    - مفيش ولا import مكتوب بـ `.js` في الآخر، يعني `'./groups'` هيلاقي `groups.ts` لوحده.
+    - الاختبار: الـ lint والـ typecheck (exit 0) والـ build ✅، و tests الـ `web` 98/98، و `format:check` ✅، و tests الـ backend 114/114. الـ CI على `0f81a20`: `lint-test` و `web` ✅ ومعاهم خطوة `typecheck`.
 
 ## حاجات مفتوحة
 
