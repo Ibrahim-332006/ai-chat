@@ -16,7 +16,7 @@
 - **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.7.
 - **الـ Branch:** `feat/phase-a-typescript` (متفرّع من `main` عند `72f2a27`).
 - **`main`:** فيه Phase A من A.1 لحد A.6 (PR #37، `72f2a27`)، و `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** A.7.2: تحويل `web/src/groups.js` لـ `groups.ts` (A.7.1 خلصت).
+- **الخطوة الجاية:** A.7.3: تحويل `theme.js` و `prefs.js` لـ TypeScript (A.7.1 و A.7.2 خلصوا).
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
@@ -160,6 +160,12 @@
     - `web/eslint.config.js`: block جديد لـ `.ts` و `.tsx` بـ `tseslint.configs.recommended`، والـ block بتاع `.js` و `.jsx` ماتغيّرش.
     - مفيش ولا import مكتوب بـ `.js` في الآخر، يعني `'./groups'` هيلاقي `groups.ts` لوحده.
     - الاختبار: الـ lint والـ typecheck (exit 0) والـ build ✅، و tests الـ `web` 98/98، و `format:check` ✅، و tests الـ backend 114/114. الـ CI على `0f81a20`: `lint-test` و `web` ✅ ومعاهم خطوة `typecheck`.
+- A.7.2: `web/src/groups.js` بقى `groups.ts` بـ `git mv`. الـ commit `f1408f9`.
+    - git شايفه rename (`R052`)، و `git log --follow` بيوصل لـ `bf337df` اللي اتعمل فيه الملف أول مرة.
+    - الـ types: `GROUPS` بقت `as const`، و `GroupLabel` (واحد من الـ 5 labels بس)، و `Dated` و `Group<T>`، و `groupConversations<T extends Dated>` بترجّع الـ conversation بنفس الـ type بتاعها كامل.
+    - تعديلين في الكود من غير ما السلوك يتغيّر: `today - day` بقت `today.getTime() - day.getTime()` (TypeScript بيرفض طرح تواريخ، `TS2362`)، و `groups.get(...)!` لأن كل الـ labels موجودة في الـ Map من الأول.
+    - `groups.test.js` ماتغيّرش، والـ imports الـ 3 (`groups.test.js` و `History.jsx` و `useConversations.js`) لقوا `groups.ts` لوحدهم.
+    - الاختبار: الـ lint والـ typecheck (exit 0) والـ build ✅، و tests الـ `web` 98/98، و tests الـ backend 114/114. الـ CI على `f1408f9`: `lint-test` و `web` ✅. اختبار `'Oldest'` والتجربة في المتصفح حسب تأكيدك.
 
 ## حاجات مفتوحة
 
