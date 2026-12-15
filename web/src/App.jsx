@@ -1,12 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import {
-    createConversation,
-    deleteConversation,
-    getConversation,
-    getMe,
-    regenerateStream,
-    sendMessageStream,
-} from './api';
+import { useEffect, useState } from 'react';
+import { deleteConversation, getConversation, getMe } from './api';
 import './App.css';
 import Settings from './Settings';
 import History from './History';
@@ -16,26 +9,18 @@ import SidebarPanel from './SidebarPanel';
 import MessageList from './MessageList';
 import Composer from './Composer';
 import { conversationToMarkdown, downloadMarkdown, exportFileName } from './sidebar';
-import { getTheme, setTheme } from './theme';
+import { getTheme, isDarkTheme, setTheme } from './theme';
 import { useSidebar } from './useSidebar';
 import { useHotkeys } from './useHotkeys';
 import { useConversations } from './useConversations';
 import { useAttachments } from './useAttachments';
-
-// "system" has no fixed answer, so ask the OS what it is showing right now
-function isDarkTheme(theme) {
-    if (theme === 'dark') return true;
-    if (theme === 'light') return false;
-    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-}
+import { useChat } from './useChat';
 
 export default function App({ onLogout }) {
+    // The open conversation. It lives here, not in useChat, because useConversations needs it
+    // and useChat needs useConversations' refreshList (see useChat.js)
     const [activeId, setActiveId] = useState(null);
-    const [messages, setMessages] = useState([]);
-    const [input, setInput] = useState('');
-    const [sending, setSending] = useState(false);
     const [error, setError] = useState('');
-    const [editingMessage, setEditingMessage] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [historyOpen, setHistoryOpen] = useState(false);
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -64,7 +49,6 @@ export default function App({ onLogout }) {
         updatePins,
         togglePin,
     } = useConversations({ activeId, search, setError });
-    const abortRef = useRef(null);
 
     // Files picked for the next message, their uploads, and the camera
     const {
@@ -79,17 +63,23 @@ export default function App({ onLogout }) {
         takePhoto,
     } = useAttachments({ setError });
 
-    // The conversation ends with a user message and its reply: it can be regenerated or edited
-    const canRegenerate =
-        !sending &&
-        messages.length >= 2 &&
-        messages.at(-1).role === 'assistant' &&
-        messages.at(-2).role === 'user';
-    // An edit needs text. A new message needs text or a ready file, and no upload still running.
-    const canSend = editingMessage
-        ? input.trim() !== ''
-        : !pending.some((p) => p.status === 'uploading') &&
-        (input.trim() !== '' || pending.some((p) => p.status === 'ready'));
+    // The messages of the open conversation, and sending, stopping, regenerating and editing a reply
+    const {
+        messages,
+        input,
+        setInput,
+        sending,
+        editingMessage,
+        canRegenerate,
+        canSend,
+        loadConversation,
+        resetChat,
+        stop,
+        startEdit,
+        cancelEdit,
+        regenerate,
+        send,
+    } = useChat({ activeId, setActiveId, pending, setPending, setError, refreshList });
 
     // The signed-in email for the sidebar footer (stays empty if it cannot load)
     useEffect(() => {
@@ -110,29 +100,17 @@ export default function App({ onLogout }) {
         onToggleShortcuts: () => setShortcutsOpen((open) => !open),
     });
 
-    async function openConversation(id) {
-        abortRef.current?.abort();
-        setError('');
-        setEditingMessage(false);
-        setActiveId(id);
+    function openConversation(id) {
         setSidebarOpen(false);
-        try {
-            const conv = await getConversation(id);
-            setMessages(conv.messages);
-        } catch (err) {
-            setError(err.message);
-        }
+        return loadConversation(id);
     }
 
     // A new chat only clears the screen. The conversation is created with its first message
-    // (see send), so no empty "New conversation" is saved.
+    // (see send in useChat), so no empty "New conversation" is saved.
     function newConversation() {
-        abortRef.current?.abort();
         setError('');
-        setEditingMessage(false);
         setSidebarOpen(false);
-        setActiveId(null);
-        setMessages([]);
+        resetChat();
     }
 
     async function removeConversation(id) {
@@ -140,12 +118,7 @@ export default function App({ onLogout }) {
         try {
             await deleteConversation(id);
             if (pins.includes(id)) updatePins(pins.filter((p) => p !== id));
-            if (id === activeId) {
-                abortRef.current?.abort();
-                setEditingMessage(false);
-                setActiveId(null);
-                setMessages([]);
-            }
+            if (id === activeId) resetChat();
             await refreshList();
         } catch (err) {
             setError(err.message);
@@ -183,12 +156,7 @@ export default function App({ onLogout }) {
             }
         } finally {
             updatePins(pins.filter((id) => !deleted.includes(id)));
-            if (deleted.includes(activeId)) {
-                abortRef.current?.abort();
-                setEditingMessage(false);
-                setActiveId(null);
-                setMessages([]);
-            }
+            if (deleted.includes(activeId)) resetChat();
             await refreshList().catch(() => { });
         }
     }
@@ -209,136 +177,6 @@ export default function App({ onLogout }) {
         },
         { label: 'Log out', icon: '⎋', onSelect: onLogout },
     ];
-
-    function stop() {
-        abortRef.current?.abort();
-    }
-
-    function appendToLast(piece) {
-        setMessages((prev) => {
-            const next = [...prev];
-            const last = next[next.length - 1];
-            next[next.length - 1] = { ...last, content: last.content + piece };
-            return next;
-        });
-    }
-
-    // Runs one streamed reply. `begin` shows the new messages; `rollback` puts the screen
-    // back when the reply fails or is stopped (the server saves nothing in that case).
-    async function runReply(streamFn, { begin, rollback }) {
-        setSending(true);
-        begin();
-
-        const controller = new AbortController();
-        abortRef.current = controller;
-
-        try {
-            await streamFn(controller.signal, appendToLast);
-        } catch (err) {
-            if (err.name === 'AbortError') {
-                // Only roll back when this reply was stopped, not when another chat was opened
-                if (abortRef.current === controller) rollback();
-            } else {
-                setError(err.message);
-                rollback();
-            }
-        } finally {
-            setSending(false);
-            refreshList().catch(() => { });
-        }
-    }
-
-    function startEdit() {
-        setEditingMessage(true);
-        setInput(messages.at(-2).content);
-    }
-
-    function cancelEdit() {
-        setEditingMessage(false);
-        setInput('');
-    }
-
-    // editedText is undefined for a plain regenerate
-    async function regenerate(editedText) {
-        if (sending || !activeId || !canRegenerate) return;
-        const id = activeId;
-        const previous = messages;
-        const text = editedText ?? previous.at(-2).content;
-
-        setError('');
-        setEditingMessage(false);
-        setInput('');
-
-        await runReply((signal, onText) => regenerateStream(id, editedText, onText, signal), {
-            begin: () =>
-                setMessages([
-                    ...previous.slice(0, -2),
-                    { ...previous.at(-2), content: text },
-                    { role: 'assistant', content: '' },
-                ]),
-            rollback: () => {
-                setMessages(previous);
-                if (editedText !== undefined) {
-                    setEditingMessage(true);
-                    setInput(editedText);
-                }
-            },
-        });
-    }
-
-    async function send(e) {
-        e.preventDefault();
-        const text = input.trim();
-        if (sending || !canSend) return;
-
-        if (editingMessage) {
-            await regenerate(text);
-            return;
-        }
-
-        const files = pending.filter((p) => p.status === 'ready');
-        let id = activeId;
-        setError('');
-        try {
-            if (!id) {
-                const conv = await createConversation();
-                id = conv.id;
-                setActiveId(id);
-            }
-        } catch (err) {
-            setError(err.message);
-            return;
-        }
-
-        // The message shows its files right away (pictures from this device, no request)
-        const shown = files.map(({ id: fileId, kind, name, size, previewUrl }) => ({
-            id: fileId,
-            kind,
-            name,
-            size,
-            previewUrl,
-        }));
-        const picked = pending;
-        setInput('');
-        setPending([]);
-        await runReply(
-            (signal, onText) => sendMessageStream(id, text, onText, signal, files.map((f) => f.id)),
-            {
-                begin: () =>
-                    setMessages((prev) => [
-                        ...prev,
-                        { role: 'user', content: text, attachments: shown },
-                        { role: 'assistant', content: '' },
-                    ]),
-                rollback: () => {
-                    setMessages((prev) => prev.slice(0, -2));
-                    setInput(text);
-                    // Nothing was saved, so the same files can be sent again
-                    setPending(picked);
-                },
-            },
-        );
-    }
 
     return (
         <div className={`app ${collapsed ? 'sidebar-collapsed' : ''} ${isDesktop ? 'has-rail' : ''}`}>
