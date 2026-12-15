@@ -2,14 +2,7 @@ import { useState } from 'react'
 import { login, register } from './api'
 import './Auth.css'
 import Logo from './Logo'
-import { getTheme, setTheme } from './theme'
-
-// "system" has no fixed answer, so ask the OS what it is showing right now
-function isDarkTheme(theme) {
-  if (theme === 'dark') return true
-  if (theme === 'light') return false
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
-}
+import { getTheme, isDarkTheme, setTheme } from './theme'
 
 export default function Auth({ onAuth }) {
   const [mode, setMode] = useState('login')
