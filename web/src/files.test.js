@@ -26,6 +26,11 @@ describe('checkFile', () => {
   })
 })
 
+  it('does not treat names like constructor as a known type', () => {
+    expect(checkFile(file('x.constructor', 10)).error).toBe('Unsupported type')
+    expect(checkFile(file('x.__proto__', 10)).error).toBe('Unsupported type')
+  })
+
 describe('ACCEPT and formatSize', () => {
   it('lists the accepted extensions only', () => {
     expect(ACCEPT).toContain('.png')

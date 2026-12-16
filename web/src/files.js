@@ -40,7 +40,8 @@ function kindOf(type) {
 // Returns { type, kind } for a file the server accepts, or { error } with a short reason
 export function checkFile(file) {
   const ext = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : ''
-  const type = TYPES[ext]
+   // Own keys only: "constructor" or "__proto__" are not file types
+  const type = Object.hasOwn(TYPES, ext) ? TYPES[ext] : undefined
   if (!type) return { error: 'Unsupported type' }
   const kind = kindOf(type)
   if (file.size === 0) return { error: 'Empty file' }
