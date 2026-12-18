@@ -2,7 +2,7 @@
 
 > ده ملف ذاكرة المشروع. في أول كل جلسة اقراه، وكمّل من "إحنا فين دلوقتي".
 >
-> آخر تحديث: 2026-12-15
+> آخر تحديث: 2026-12-18
 
 ## إزاي نستخدم الملف ده
 
@@ -16,7 +16,7 @@
 - **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.7.
 - **الـ Branch:** `feat/phase-a-typescript` (متفرّع من `main` عند `72f2a27`).
 - **`main`:** فيه Phase A من A.1 لحد A.6 (PR #37، `72f2a27`)، و `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** A.7.4: تحويل `files.js` و `sidebar.js` لـ TypeScript (من A.7.1 لحد A.7.3 خلصوا).
+- **الخطوة الجاية:** A.7.5: ADR 0003 (قرار اعتماد TypeScript بالتدريج جوه Phase A)، وبيها A.7 يقفل خالص (A.7.1 لحد A.7.4 خلصوا).
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
@@ -172,6 +172,15 @@
     - مفيش `any` ولا `@ts-ignore`، و `theme.test.js` و `prefs.test.js` ماتغيّروش.
     - ⚠️ `theme.js` اتسجّل rename (`R056`)، أما `prefs.js` فاتسجّل `D` و `A`، لأن التشابه 43% وده أقل من الحد الافتراضي بتاع git (50%). git مابيخزّنش الـ renames، هو بيستنتجها، يعني الـ history ماضاعش: `git log --follow -M30% -- web/src/prefs.ts` بيوصل لـ `2da122b`، و `git log -- web/src/prefs.js` شغال. الدرس: لو الملف هيتكتب من جديد بنسبة كبيرة، نعمل commit للـ rename لوحده الأول، وبعده commit للتعديل.
     - الاختبار: الـ lint والـ typecheck (exit 0) والـ build ✅، و tests الـ `web` 98/98، و tests الـ backend 114/114. الـ CI على `dc7a7d4`: `lint-test` و `web` ✅. اختبار `'normal'` والتجربة في المتصفح حسب تأكيدك.
+
+### 2026-12-18
+
+- A.7.4: `files.js` و `sidebar.js` بقوا TypeScript بـ `git mv`. الـ commit `b956e9b`.
+    - `files.ts`: `TYPES` بقت `Record<string, string>`، و `Kind` (`'image' | 'pdf' | 'text'`)، و `FileCheckResult` كـ discriminated union (`{ type, kind } | { error }`) عشان `checkFile` ترجّع احتمالين واضحين. `checkFile` بتاخد `File` (الـ DOM type).
+    - `sidebar.ts`: `ConversationForExport` (و`Message` و`Attachment` جواها) كـ minimal interface، زي أسلوب `Dated` في `groups.ts` — بس اللي `conversationToMarkdown` محتاجاه فعلاً.
+    - مفيش `any` ولا `@ts-ignore`، و `files.test.js` و `sidebar.test.js` ماتغيّروش.
+    - الاختبار: الـ typecheck (exit 0) والـ lint والـ build ✅، و tests الـ `web` 99/99، و tests الـ backend 114/114.
+- ✅ A.7 خلصت تحويل الملفات (A.7.1 لحد A.7.4). باقي A.7.5 (ADR 0003) بس.
 
 ## حاجات مفتوحة
 
