@@ -13,10 +13,10 @@
 
 ## إحنا فين دلوقتي
 
-- **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.7.
+- **المرحلة:** Phase 2 (Advanced Dual-Mode) / Phase A / خطوة A.8.
 - **الـ Branch:** `feat/phase-a-typescript` (متفرّع من `main` عند `72f2a27`).
 - **`main`:** فيه Phase A من A.1 لحد A.6 (PR #37، `72f2a27`)، و `feat/search` (PR #36) و `feat/redesign`، وكل الـ checks ✅.
-- **الخطوة الجاية:** A.7.5: ADR 0003 (قرار اعتماد TypeScript بالتدريج جوه Phase A)، وبيها A.7 يقفل خالص (A.7.1 لحد A.7.4 خلصوا).
+- **الخطوة الجاية:** A.8: تقييم الـ backend framework الحالي (Express) مقارنة بـ Fastify، وتوثيق القرار كـ ADR. A.7 خلصت بالكامل (A.7.1 لحد A.7.5).
 - **مستنيين:** مفيش. شغل محمود ماشي لوحده بالتوازي، وإحنا بنكمّل اللي علينا (D-011).
 
 ## قواعد الشغل في Phase 2
@@ -181,6 +181,8 @@
     - مفيش `any` ولا `@ts-ignore`، و `files.test.js` و `sidebar.test.js` ماتغيّروش.
     - الاختبار: الـ typecheck (exit 0) والـ lint والـ build ✅، و tests الـ `web` 99/99، و tests الـ backend 114/114.
 - ✅ A.7 خلصت تحويل الملفات (A.7.1 لحد A.7.4). باقي A.7.5 (ADR 0003) بس.
+- A.7.5: `docs/adr/0003-typescript-adoption.md` (قرار D-006: TypeScript بالتدريج، ملف ملف، بـ `git mv`، والـ backend يفضل JS لحد قرار لوحده). الـ commit `9d2626b`.
+- ✅ A.7 قفلت بالكامل (A.7.1 لحد A.7.5). الخطوة الجاية A.8: تقييم Express مقارنة بـ Fastify.
 
 ## حاجات مفتوحة
 
@@ -300,7 +302,7 @@ AxI API (Node)
 - [x] A.4 أداة migrations بدل الـ `ALTER` اليدوي في `db.js` (مع backup).
 - [x] A.5 فصل الـ mode في الـ DB.
 - [x] A.6 تقسيم `App.jsx` لـ components و hooks.
-- [ ] A.7 بداية TypeScript على ملفات صغيرة.
+- [x] A.7 بداية TypeScript على ملفات صغيرة.
 - [ ] A.8 تقييم الـ backend framework الحالي مقارنة بـ Fastify (ADR).
 
 هتتعلم: Software architecture، و DB design، و refactoring آمن، و ADRs.
